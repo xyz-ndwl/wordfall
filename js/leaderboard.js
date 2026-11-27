@@ -52,7 +52,8 @@ const tagFor = r => `${(MODES[r.mode] || MODES.classic).label} · ${DIFF_LABEL[r
 
 // Home screen card: top 3 Classic scores, global when connected, otherwise this device.
 function renderTop3() {
-  const ol = $("top3"); ol.innerHTML = "";
+  const ol = $("top3"); if (!ol) return;
+  ol.innerHTML = "";
   const live = globalState === "live";
   const rows = (live ? globalRows : loadRuns().filter(r => (r.mode || "classic") === "classic")).slice(0, 3);
   if (!rows.length) {

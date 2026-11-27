@@ -5,6 +5,7 @@
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), field = $("field");
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+const GROUND = 96; // height of the city strip at the bottom (matches --ground in style.css)
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- theme (sun / moon switch) ----------
@@ -220,6 +221,7 @@ document.addEventListener("keydown", e => {
   const onBtn = e.target.closest && e.target.closest("button");
   if (e.key === "Escape") {
     if (state === "play" || state === "pause") { e.preventDefault(); togglePause(); }
+    else if (state === "board") goHome();
     return;
   }
   if (inName) return;
@@ -276,16 +278,16 @@ function updateHud() {
 }
 
 // ---------- screens and flow ----------
-const SCREENS = ["homeScreen", "setupScreen", "countScreen", "pauseScreen", "overScreen"];
-function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); }
+const SCREENS = ["homeScreen", "setupScreen", "boardScreen", "countScreen", "pauseScreen", "overScreen"];
+function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); stage.dataset.state = state; }
 function setPauseIcon() {
   const b = $("pauseBtn"), p = state === "pause";
   b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
 }
 function goHome() {
   state = "home"; show("homeScreen"); Music.stop(); demo(); setPauseIcon(); updateTyped(); renderTop3();
-  setTimeout(() => $("playBtn").focus(), 30);
 }
+function goBoard() { state = "board"; show("boardScreen"); renderBoard(); }
 function goSetup() {
   state = "setup"; show("setupScreen"); Music.stop(); setPauseIcon(); updateTyped();
   if (!S || S.words.length === 0) demo();
@@ -335,7 +337,6 @@ function showResults() {
   updateTyped();
   requestAnimationFrame(drawChart);
   submitScore({ name: playerName, score: S.score, wpm: wpm(), acc: acc(), level: S.level, lang: S.lang, diff: S.diff, mode: S.mode });
-  setTimeout(() => $("againBtn").focus(), 50);
 }
 // WPM per 5-second slice, drawn as a small area chart on the results card.
 function drawChart() {
@@ -373,7 +374,8 @@ $("pauseBtn").onclick = togglePause;
 $("endBtn").onclick = () => { if (state === "pause") { show(null); startDying("Run ended"); S.dying = .01; } };
 $("menuBtn").onclick = goSetup;
 $("quitBtn").onclick = $("homeBtn").onclick = goHome;
-$("seeBoard").onclick = () => document.querySelector(".board").scrollIntoView({ behavior: "smooth", block: "start" });
+$("seeBoard").onclick = goBoard;
+$("boardBack").onclick = goHome;
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
 
 // ---------- loop ----------
@@ -400,7 +402,7 @@ function update(rdt) {
   }
   S.slowT = Math.max(0, S.slowT - dt);
   const slow = S.slowT > 0 ? .35 : 1;
-  const ground = H - 34;
+  const ground = H - GROUND;
   for (let i = S.words.length - 1; i >= 0; i--) {
     const w = S.words[i];
     w.y += w.speed * slow * (w === S.target ? .9 : 1) * dt;
@@ -456,12 +458,12 @@ function drawSky(t, dt) {
       ctx.fillStyle = rgba(C.text, .25 + .35 * Math.sin(t * 1.5 + s.t));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     }
-    const mx = W - 70, my = 64; // moon
+    const mx = W - Math.min(140, W * .14), my = 120; // moon (kept clear of the top-bar buttons)
     ctx.fillStyle = "rgba(243,238,221,.07)"; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill();
     ctx.fillStyle = "#f3eedd"; ctx.beginPath(); ctx.arc(mx, my, 22, 0, 7); ctx.fill();
     ctx.fillStyle = C.sky_top; ctx.beginPath(); ctx.arc(mx + 9, my - 6, 19, 0, 7); ctx.fill();
   } else {
-    const sx = W - 76, sy = 70; // sun
+    const sx = W - Math.min(150, W * .15), sy = 126; // sun
     ctx.fillStyle = "rgba(255,226,150,.45)"; ctx.beginPath(); ctx.arc(sx, sy, 50 + Math.sin(t * 1.2) * 3, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffc24b"; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.85)";
@@ -471,15 +473,16 @@ function drawSky(t, dt) {
       cloud(c.x, c.y, c.s);
     }
   }
-  const ground = H - 34;
+  const ground = H - GROUND;
   const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
   dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .12 : .08));
   ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
   ctx.fillStyle = C.line; ctx.fillRect(0, ground, W, 1);
   for (const b of skyline) {
-    ctx.fillStyle = C.city; ctx.fillRect(b.x, ground - b.h + 34, b.w, b.h);
+    const top = ground - b.h * .55; // buildings rise a little above the ground line and fill the strip below
+    ctx.fillStyle = C.city; ctx.fillRect(b.x, top, b.w, H - top);
     ctx.fillStyle = rgba(C.window, dark ? .55 : .7);
-    b.lit.forEach((on, i) => { if (on) ctx.fillRect(b.x + 6 + (i % 2) * (b.w / 2 - 4), ground - b.h + 42 + Math.floor(i / 2) * 12, 4, 5); });
+    b.lit.forEach((on, i) => { if (on) ctx.fillRect(b.x + 6 + (i % 2) * (b.w / 2 - 4), top + 8 + Math.floor(i / 2) * 12, 4, 5); });
   }
 }
 function drawWord(w, t, ground) {
@@ -517,7 +520,7 @@ function draw(now, dt) {
   const t = now / 1000;
   drawSky(t, dt);
   if (!S) return;
-  const ground = H - 34;
+  const ground = H - GROUND;
   if (S.slowT > 0) { ctx.fillStyle = rgba(SPECIAL.ice.color, Math.min(.12, S.slowT * .05)); ctx.fillRect(0, 0, W, H); }
   ctx.textBaseline = "middle";
   for (const w of S.words) drawWord(w, t, ground);
@@ -565,9 +568,11 @@ nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventD
 // ---------- demo words drifting behind the menus ----------
 function demo() {
   newGame(); resize();
-  [["pixel"], ["keyboard"], ["orbit", "gold"], ["bituin"], ["sky"]].forEach(([tx, kind], i) => {
+  // placed along the left and right edges so they never sit behind the logo
+  [["pixel", .07, .16], ["keyboard", .16, .52], ["orbit", .8, .3, "gold"], ["bituin", .86, .62], ["sky", .26, .78]].forEach(([tx, fx, fy, kind], i) => {
     ctx.font = wordFont(1);
-    S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: 30 + (i * (W - 140) / 4), y: 60 + ((i * 97) % (H * .55)), w: ctx.measureText(tx).width + 20, typed: i === 1 ? 3 : 0, speed: 12 + i * 3, shake: 0 });
+    const w = ctx.measureText(tx).width + 20;
+    S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: Math.min(W - w - 10, fx * W), y: fy * (H - GROUND), w, typed: i === 1 ? 3 : 0, speed: 10 + i * 3, shake: 0 });
   });
   S.target = S.words[1];
   updateHud();
@@ -575,6 +580,7 @@ function demo() {
 
 function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (stage.dataset.state !== state) stage.dataset.state = state; // CSS shows/hides the HUD and type bar from this
   if (state === "play" || state === "dying") update(dt);
   else if (state === "count") {
     S.countT -= dt;
@@ -582,7 +588,7 @@ function tick(now) {
     if (n !== S.countN) { S.countN = n; setCount(n); }
     if (S.countT <= -0.35) { state = "play"; show(null); updateTyped(); setPauseIcon(); Sfx.start(); Music.start(); field.focus(); }
   }
-  else if ((state === "home" || state === "setup") && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - 60) w.y = -10; }
+  else if ((state === "home" || state === "setup") && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - GROUND - 20) w.y = -10; }
   draw(now, state === "pause" || state === "over" ? 0 : dt);
 }
 function frame(now) { tick(now); requestAnimationFrame(frame); }
@@ -602,6 +608,6 @@ if (/[?&]debug\b/.test(location.search)) window.__wf = { get S() { return S; }, 
 initLeaderboard(() => playerName);
 demo(); renderBoard(); updateTyped();
 Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 2000))])
-  .then(() => { resize(); demo(); hideSplash(); setTimeout(() => $("playBtn").focus(), 50); });
+  .then(() => { resize(); demo(); hideSplash(); });
 requestAnimationFrame(frame);
 })();

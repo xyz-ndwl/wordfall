@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Wordfall: a falling-words typing game with levels, combos, WPM stats, light and dark mode, and synthesized music.">
 <title>Wordfall</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(12 16 16)'%3E%3Crect x='5' y='5' width='22' height='22' rx='6' fill='%23ffb547'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%231b1300'%3Eo%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(10 16 16)'%3E%3Crect x='5' y='5' width='22' height='22' rx='6' fill='%23ffb547'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%231b1300'%3Eo%3C/text%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
@@ -19,22 +19,28 @@
   <span class="scap">loading words…</span>
 </div>
 
-<div class="wrap">
-  <header>
-    <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
+<!-- The whole game is one full-screen stage: the canvas sky, a top bar, the screens and the type bar. -->
+<main class="game" id="stage" data-state="home">
+  <canvas id="cv"></canvas>
+
+  <div class="topbar">
+    <div class="hud" aria-live="polite">
+      <div class="stat"><small>Score</small><b id="score">0</b></div>
+      <div class="stat"><small>Level</small><b id="level">1</b></div>
+      <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
+      <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
+      <div class="stat"><small id="livesLabel">Lives</small><div class="lives" id="lives"></div></div>
+    </div>
     <div class="controls">
-      <span class="best">Best <b id="best">0</b></span>
-      <div class="tools">
-        <button class="ibtn" id="musicBtn" type="button" aria-pressed="true" aria-label="Background music" title="Background music">
-          <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
-        </button>
-        <button class="ibtn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
-          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
-        </button>
-        <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause">
-          <svg viewBox="0 0 24 24"><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="i-play" d="M7 4v16l13-8z"/></svg>
-        </button>
-      </div>
+      <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause">
+        <svg viewBox="0 0 24 24"><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="i-play" d="M7 4v16l13-8z"/></svg>
+      </button>
+      <button class="ibtn" id="musicBtn" type="button" aria-pressed="true" aria-label="Background music" title="Background music">
+        <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+      </button>
+      <button class="ibtn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
+        <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+      </button>
       <button class="theme-switch" id="themeBtn" type="button" role="switch" aria-checked="false" aria-label="Dark mode" title="Light / dark mode">
         <svg class="track-ic sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="track-ic moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -44,49 +50,48 @@
         </span>
       </button>
     </div>
-  </header>
-
-  <div class="hud" aria-live="polite">
-    <div class="stat"><small>Score</small><b id="score">0</b></div>
-    <div class="stat"><small>Level</small><b id="level">1</b></div>
-    <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
-    <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
-    <div class="stat"><small id="livesLabel">Lives</small><div class="lives" id="lives"></div></div>
   </div>
 
-  <div class="stage" id="stage">
-    <canvas id="cv"></canvas>
-
-    <div class="overlay" id="homeScreen">
-      <div class="card home">
-        <div class="logo" role="img" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</div>
-        <p class="tagline">Type the words before they land.</p>
-        <button class="btn" id="playBtn" type="button">Play</button>
-        <span class="hint">or press <kbd>Enter</kbd></span>
-        <div class="mini">
-          <div><h3>How to play</h3>Type the first letter of any falling word to lock on, then finish it before it hits the ground. Watch for glowing words: they have powers. <kbd>Esc</kbd> pauses.</div>
-          <div><h3>Top players</h3><ol class="top3" id="top3"></ol><button class="linkbtn" id="seeBoard" type="button">See full leaderboard &rarr;</button></div>
-        </div>
+  <!-- Home -->
+  <div class="overlay soft" id="homeScreen">
+    <div class="home">
+      <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
+      <p class="tagline">Type the words before they land.</p>
+      <button class="btn" id="playBtn" type="button">Play</button>
+      <div class="links">
+        <button class="linkbtn" id="seeBoard" type="button">Leaderboard</button>
+        <span class="sep" aria-hidden="true"></span>
+        <span>Best <b id="best">0</b></span>
+        <span class="sep" aria-hidden="true"></span>
+        <span>or press <kbd>Enter</kbd></span>
       </div>
     </div>
+    <ol class="steps" aria-label="How to play">
+      <li><b>1</b>Type the first letter of a word</li>
+      <li><b>2</b>Finish it to clear it</li>
+      <li><b>3</b>Don't let it land</li>
+    </ol>
+  </div>
 
-    <div class="overlay" id="setupScreen" hidden>
-      <div class="card">
-        <h2>Set up your run</h2>
-        <div class="name-field">
-          <label for="playerName">Your name</label>
-          <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
-          <span class="name-err" id="nameErr" role="alert"></span>
+  <!-- Setup -->
+  <div class="overlay" id="setupScreen" hidden>
+    <div class="sheet">
+      <h2>Set up your run</h2>
+      <div class="name-field">
+        <label for="playerName">Your name</label>
+        <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
+        <span class="name-err" id="nameErr" role="alert"></span>
+      </div>
+      <div class="opt">
+        <label>Mode</label>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-v="classic" aria-pressed="true">Classic</button>
+          <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
+          <button type="button" data-v="zen" aria-pressed="false">Zen</button>
         </div>
-        <div class="opt">
-          <label>Mode</label>
-          <div class="seg" id="modeSeg">
-            <button type="button" data-v="classic" aria-pressed="true">Classic</button>
-            <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
-            <button type="button" data-v="zen" aria-pressed="false">Zen</button>
-          </div>
-          <span class="mode-desc" id="modeDesc"></span>
-        </div>
+        <span class="mode-desc" id="modeDesc"></span>
+      </div>
+      <div class="opt-row">
         <div class="opt">
           <label>Words</label>
           <div class="seg" id="langSeg">
@@ -102,76 +107,79 @@
             <button type="button" data-v="hard" aria-pressed="false">Hard</button>
           </div>
         </div>
-        <button class="btn" id="startBtn" type="button">Start</button>
-        <button class="ghost" id="backBtn" type="button">Back</button>
+      </div>
+      <button class="btn" id="startBtn" type="button">Start</button>
+      <button class="ghost" id="backBtn" type="button">Back</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="overlay" id="boardScreen" hidden>
+    <section class="sheet board" aria-labelledby="boardTitle">
+      <div class="board-head">
+        <h2 id="boardTitle">Leaderboard</h2>
+        <div class="seg small" id="boardTabs" role="group" aria-label="Leaderboard view">
+          <button type="button" data-v="all" aria-pressed="true">Everyone</button>
+          <button type="button" data-v="me" aria-pressed="false">You</button>
+        </div>
+      </div>
+      <span class="board-status" id="boardStatus">Loading scores…</span>
+      <ol id="boardList">
+        <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
+      </ol>
+      <button class="ghost" id="boardBack" type="button">Back</button>
+    </section>
+  </div>
+
+  <!-- 3, 2, 1 -->
+  <div class="overlay count" id="countScreen" hidden><div id="countNum" aria-live="assertive">3</div></div>
+
+  <!-- Pause -->
+  <div class="overlay" id="pauseScreen" hidden>
+    <div class="sheet">
+      <h2>Paused</h2>
+      <p>Your words are frozen in the sky.</p>
+      <button class="btn" id="resumeBtn" type="button">Resume</button>
+      <div class="row-btns">
+        <button class="ghost" id="endBtn" type="button">End run</button>
+        <button class="ghost" id="quitBtn" type="button">Quit to home</button>
       </div>
     </div>
+  </div>
 
-    <div class="overlay count" id="countScreen" hidden><div id="countNum" aria-live="assertive">3</div></div>
-
-    <div class="overlay" id="pauseScreen" hidden>
-      <div class="card">
-        <h2>Paused</h2>
-        <p>Your words are frozen in the sky.</p>
-        <button class="btn" id="resumeBtn" type="button">Resume</button>
-        <div class="row-btns">
-          <button class="ghost" id="endBtn" type="button">End run</button>
-          <button class="ghost" id="quitBtn" type="button">Quit to home</button>
-        </div>
+  <!-- Results -->
+  <div class="overlay" id="overScreen" hidden>
+    <div class="sheet over">
+      <h2 id="overTitle">Game over</h2>
+      <span class="newbest" id="newBest" hidden>New best score</span>
+      <span class="rank-note" id="rankNote" hidden></span>
+      <div class="results">
+        <div><small>Score</small><b id="rScore">0</b></div>
+        <div><small>WPM</small><b id="rWpm">0</b></div>
+        <div><small>Accuracy</small><b id="rAcc">0%</b></div>
+        <div><small>Level</small><b id="rLevel">1</b></div>
+        <div><small>Words</small><b id="rWords">0</b></div>
+        <div><small>Best combo</small><b id="rCombo">0</b></div>
       </div>
-    </div>
-
-    <div class="overlay" id="overScreen" hidden>
-      <div class="card over">
-        <h2 id="overTitle">Game over</h2>
-        <span class="newbest" id="newBest" hidden>New best score</span>
-        <span class="rank-note" id="rankNote" hidden></span>
-        <div class="results">
-          <div><small>Score</small><b id="rScore">0</b></div>
-          <div><small>WPM</small><b id="rWpm">0</b></div>
-          <div><small>Accuracy</small><b id="rAcc">0%</b></div>
-          <div><small>Level</small><b id="rLevel">1</b></div>
-          <div><small>Words</small><b id="rWords">0</b></div>
-          <div><small>Best combo</small><b id="rCombo">0</b></div>
-        </div>
-        <div class="chartbox"><small>WPM over time</small><canvas id="wpmChart"></canvas><span class="chart-empty" id="chartEmpty" hidden>Play a little longer to see your WPM chart.</span></div>
-        <div class="missbox" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
-        <span class="playing-as">Playing as <b id="playingAs"></b> &middot; <span id="playingMode"></span></span>
-        <button class="btn" id="againBtn" type="button">Play again</button>
-        <div class="row-btns">
-          <button class="ghost" id="menuBtn" type="button">Change settings</button>
-          <button class="ghost" id="homeBtn" type="button">Home</button>
-        </div>
+      <div class="chartbox"><small>WPM over time</small><canvas id="wpmChart"></canvas><span class="chart-empty" id="chartEmpty" hidden>Play a little longer to see your WPM chart.</span></div>
+      <div class="missbox" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
+      <span class="playing-as">Playing as <b id="playingAs"></b> &middot; <span id="playingMode"></span></span>
+      <button class="btn" id="againBtn" type="button">Play again</button>
+      <div class="row-btns">
+        <button class="ghost" id="menuBtn" type="button">Change settings</button>
+        <button class="ghost" id="homeBtn" type="button">Home</button>
       </div>
     </div>
   </div>
 
   <label class="typebar" id="typebar" for="field">
     <span class="prompt">&gt;</span>
-    <span id="typed"><span class="hint">Click here or just start typing</span></span>
+    <span id="typed"><span class="hint">Type the first letter of any word</span></span>
     <span class="combo">Combo <b id="combo">x1</b></span>
     <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
   </label>
 
-  <section class="board" aria-labelledby="boardTitle">
-    <div class="board-head">
-      <h2 id="boardTitle">Leaderboard</h2>
-      <div class="seg small" id="boardTabs" role="group" aria-label="Leaderboard view">
-        <button type="button" data-v="all" aria-pressed="true">Everyone</button>
-        <button type="button" data-v="me" aria-pressed="false">You</button>
-      </div>
-    </div>
-    <span class="board-status" id="boardStatus">Loading scores…</span>
-    <ol id="boardList">
-      <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
-    </ol>
-  </section>
-
-  <footer>
-    <span>HTML5 Canvas, Web Audio and vanilla JavaScript. No libraries, no audio files.</span>
-    <span>Score = letters × 10 × combo multiplier</span>
-  </footer>
-</div>
+</main>
 
 <!-- Firebase (global leaderboard). Put your project's config in js/firebase-config.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
