@@ -19,22 +19,10 @@
   <span class="scap">loading words…</span>
 </div>
 
-<!-- The whole game is one full-screen stage: the canvas sky, a top bar, the screens and the type bar. -->
-<main class="game" id="stage" data-state="home">
-  <canvas id="cv"></canvas>
-
-  <div class="topbar">
-    <div class="hud" aria-live="polite">
-      <div class="stat"><small>Score</small><b id="score">0</b></div>
-      <div class="stat"><small>Level</small><b id="level">1</b></div>
-      <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
-      <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
-      <div class="stat"><small id="livesLabel">Lives</small><div class="lives" id="lives"></div></div>
-    </div>
+<div class="page">
+  <header class="pagehead">
+    <div class="logo" role="img" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</div>
     <div class="controls">
-      <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause">
-        <svg viewBox="0 0 24 24"><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="i-play" d="M7 4v16l13-8z"/></svg>
-      </button>
       <button class="ibtn" id="musicBtn" type="button" aria-pressed="true" aria-label="Background music" title="Background music">
         <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
       </button>
@@ -50,27 +38,42 @@
         </span>
       </button>
     </div>
-  </div>
+  </header>
+
+  <!-- The game frame: the canvas street, a slim HUD, the screens and the type bar. -->
+  <main class="game" id="stage" data-state="home">
+    <canvas id="cv"></canvas>
+
+    <div class="topbar">
+      <div class="hud" aria-live="polite">
+        <div class="stat"><small>Score</small><b id="score">0</b></div>
+        <div class="stat"><small>Level</small><b id="level">1</b></div>
+        <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
+        <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
+        <div class="stat"><small id="livesLabel">Lives</small><div class="lives" id="lives"></div></div>
+      </div>
+      <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause">
+        <svg viewBox="0 0 24 24"><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="i-play" d="M7 4v16l13-8z"/></svg>
+      </button>
+    </div>
 
   <!-- Home -->
-  <div class="overlay soft" id="homeScreen">
-    <div class="home">
-      <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
-      <p class="tagline">Type the words before they land.</p>
+  <div class="overlay" id="homeScreen">
+    <div class="sheet home">
+      <h1 class="headline">Type the words<br>before they land.</h1>
+      <p class="tagline">Classic, Sprint or Zen &middot; English or Tagalog</p>
       <button class="btn" id="playBtn" type="button">Play</button>
       <div class="links">
-        <button class="linkbtn" id="seeBoard" type="button">Leaderboard</button>
-        <span class="sep" aria-hidden="true"></span>
         <span>Best <b id="best">0</b></span>
         <span class="sep" aria-hidden="true"></span>
         <span>or press <kbd>Enter</kbd></span>
       </div>
+      <ol class="steps" aria-label="How to play">
+        <li><b>1</b>Type the first letter</li>
+        <li><b>2</b>Finish the word</li>
+        <li><b>3</b>Don't let it land</li>
+      </ol>
     </div>
-    <ol class="steps" aria-label="How to play">
-      <li><b>1</b>Type the first letter of a word</li>
-      <li><b>2</b>Finish it to clear it</li>
-      <li><b>3</b>Don't let it land</li>
-    </ol>
   </div>
 
   <!-- Setup -->
@@ -179,7 +182,16 @@
     <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
   </label>
 
-</main>
+  </main>
+
+  <!-- Top 5 under the frame: global when Firebase is connected, otherwise this device -->
+  <section class="strip" aria-labelledby="stripTitle">
+    <h2 id="stripTitle">Top players</h2>
+    <ol class="top5" id="top3"></ol>
+    <button class="linkbtn" id="seeBoard" type="button">See all &rarr;</button>
+  </section>
+
+</div>
 
 <!-- Firebase (global leaderboard). Put your project's config in js/firebase-config.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

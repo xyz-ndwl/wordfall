@@ -50,22 +50,24 @@ function header(label) {
 }
 const tagFor = r => `${(MODES[r.mode] || MODES.classic).label} · ${DIFF_LABEL[r.diff] || ""} · ${LANG_LABEL[r.lang] || ""} · Lv ${r.level || 1}`;
 
-// Home screen card: top 3 Classic scores, global when connected, otherwise this device.
+// Top-5 strip under the game: Classic scores, global when connected, otherwise this device.
 function renderTop3() {
   const ol = $("top3"); if (!ol) return;
   ol.innerHTML = "";
   const live = globalState === "live";
-  const rows = (live ? globalRows : loadRuns().filter(r => (r.mode || "classic") === "classic")).slice(0, 3);
+  $("stripTitle").textContent = live ? "Top players" : "Your best runs";
+  const rows = (live ? globalRows : loadRuns().filter(r => (r.mode || "classic") === "classic")).slice(0, 5);
   if (!rows.length) {
-    const li = document.createElement("li");
-    li.textContent = live ? "No scores yet. Take the top spot." : "No games yet. Your best runs show up here.";
+    const li = document.createElement("li"); li.className = "empty-note";
+    li.textContent = live ? "No scores yet. Take the top spot." : "No games yet. Play a Classic run to get on the board.";
     ol.appendChild(li); return;
   }
   rows.forEach((r, i) => {
     const li = document.createElement("li");
-    const a = document.createElement("span"); a.textContent = `${i + 1} · ${r.name || "You"}`;
+    const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = i + 1;
+    const nm = document.createElement("span"); nm.textContent = r.name || "You";
     const b = document.createElement("b"); b.textContent = (r.score || 0).toLocaleString();
-    li.append(a, b); ol.appendChild(li);
+    li.append(rk, nm, b); ol.appendChild(li);
   });
 }
 

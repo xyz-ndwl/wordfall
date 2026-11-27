@@ -309,7 +309,7 @@ function updateHud() {
 
 // ---------- screens and flow ----------
 const SCREENS = ["homeScreen", "setupScreen", "boardScreen", "countScreen", "pauseScreen", "overScreen"];
-function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); stage.dataset.state = state; }
+function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); stage.dataset.state = document.body.dataset.state = state; }
 function setPauseIcon() {
   const b = $("pauseBtn"), p = state === "pause";
   b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
@@ -671,7 +671,7 @@ nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventD
 function demo() {
   newGame(); resize();
   // placed along the left and right edges so they never sit behind the logo
-  [["pixel", .07, .16], ["keyboard", .16, .52], ["orbit", .8, .3, "gold"], ["bituin", .86, .62], ["sky", .26, .78]].forEach(([tx, fx, fy, kind], i) => {
+  [["pixel", .05, .14], ["keyboard", .1, .5], ["orbit", .76, .36, "gold"], ["bituin", .72, .66], ["sky", .2, .8]].forEach(([tx, fx, fy, kind], i) => {
     ctx.font = wordFont(1);
     const w = ctx.measureText(tx).width + 20;
     S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: Math.min(W - w - 10, fx * W), y: fy * (H - GROUND), w, typed: i === 1 ? 3 : 0, speed: 10 + i * 3, shake: 0 });
@@ -683,7 +683,7 @@ function demo() {
 function tick(now) {
   // clamp to 0..50ms: frame timestamps can be slightly older than performance.now() (e.g. right after resume)
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = Math.max(last, now);
-  if (stage.dataset.state !== state) stage.dataset.state = state; // CSS shows/hides the HUD and type bar from this
+  if (stage.dataset.state !== state) stage.dataset.state = document.body.dataset.state = state; // CSS shows/hides the HUD and type bar from this
   if (state === "play" || state === "dying") update(dt);
   else if (state === "count") {
     S.countT -= dt;
