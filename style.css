@@ -143,8 +143,10 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 .strip h2{margin:0;font:800 15px var(--f-display);white-space:nowrap}
 .top5{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .top5 li{display:flex;align-items:center;gap:8px;background:var(--glass);border-radius:12px;padding:7px 12px;white-space:nowrap;font-size:14px}
-.top5 .rk{font:700 12px var(--f-mono);color:var(--muted)}
-.top5 li:first-child .rk{color:var(--accent)}
+.top5 .rk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:700 11px var(--f-mono);color:var(--muted);background:var(--glass)}
+.top5 li:nth-child(1) .rk{background:var(--gold);color:#1b1300}
+.top5 li:nth-child(2) .rk{background:var(--silver);color:#1b1300}
+.top5 li:nth-child(3) .rk{background:var(--bronze);color:#1b1300}
 .top5 b{font:700 14px var(--f-mono)}
 .top5 .empty-note{background:none;padding:7px 0;color:var(--muted)}
 .strip .linkbtn{white-space:nowrap}
@@ -201,17 +203,35 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 .board .ghost{align-self:center}
 .board-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .board-status{font-size:13px;color:var(--muted)}
-.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.row{display:grid;grid-template-columns:32px minmax(0,1fr) 76px 54px 54px;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-variant-numeric:tabular-nums}
-.row:nth-child(even){background:var(--stripe)}
-.row.me{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
-.row .rk{color:var(--muted);font:700 14px var(--f-mono)}
-.row.top .rk{color:var(--accent)}
-.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.row .nm small{color:var(--muted);font-weight:500;margin-left:6px;font-size:12px}
-.row .sc{text-align:right;font:700 15px var(--f-mono)}
-.row .mt{text-align:right;color:var(--muted);font:500 13px var(--f-mono)}
-.row.headrow{background:none;font:600 10px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.12em;padding-block:0}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+:root{--gold:#ffd56b;--silver:#cfd6e6;--bronze:#e0995a}
+
+/* podium for ranks 1-3 */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;padding-top:4px}
+.podium:empty{display:none}
+.pod{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(150px,31%);min-width:0}
+.pod .pnm{font-weight:700;font-size:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pod .pday{font-size:11px;color:var(--muted);margin-top:-2px}
+.pod .psc{font:700 13px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.pod .blk{width:100%;margin-top:6px;border-radius:12px 12px 0 0;display:grid;place-items:center;font:800 26px var(--f-display);color:#1b1300}
+.pod.p1 .blk{height:92px;background:var(--gold);font-size:32px}
+.pod.p2 .blk{height:66px;background:var(--silver)}
+.pod.p3 .blk{height:48px;background:var(--bronze)}
+.pod.me .av{box-shadow:0 0 0 3px var(--accent)}
+.pod.me .pnm{color:var(--accent)}
+
+/* avatars */
+.av{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font:800 12px var(--f-display);letter-spacing:.02em}
+.av.lg{width:48px;height:48px;font-size:15px}
+
+/* player cards for ranks 4+ */
+.lrow{display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:var(--glass)}
+.lrow.me{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.lrow .rk{font:700 14px var(--f-mono);color:var(--muted);text-align:center}
+.lrow .who{display:flex;flex-direction:column;min-width:0}
+.lrow .lnm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lsc{font:700 16px var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);font-size:14px;padding:14px 4px;line-height:1.6}
 
 /* ---------- type bar: floats in the city strip while playing ---------- */
@@ -249,8 +269,7 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
   .steps{gap:10px 18px;font-size:13px}
   .links .sep:last-of-type,.links span:last-child{display:none}
   .results{grid-template-columns:repeat(2,1fr)}
-  .row{grid-template-columns:26px minmax(0,1fr) 70px}
-  .row .mt{display:none}
+  .lrow{gap:10px;padding:8px 10px}
   .sheet{padding:22px 18px 18px}
 }
 @media (max-width:640px){ .page{padding:10px 10px 8px;gap:8px} .game{border-radius:16px} .strip h2{display:none} .pagehead .logo{font-size:24px} }
