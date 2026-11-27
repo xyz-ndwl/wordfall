@@ -78,31 +78,31 @@
 
   <!-- Setup -->
   <div class="overlay" id="setupScreen" hidden>
-    <div class="sheet">
+    <div class="sheet setup">
       <h2>Set up your run</h2>
       <div class="name-field">
         <label for="playerName">Your name</label>
         <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
         <span class="name-err" id="nameErr" role="alert"></span>
       </div>
-      <div class="opt">
-        <label>Mode</label>
-        <div class="seg" id="modeSeg">
-          <button type="button" data-v="classic" aria-pressed="true">Classic</button>
-          <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
-          <button type="button" data-v="zen" aria-pressed="false">Zen</button>
+      <div class="opts">
+        <div class="optrow">
+          <label>Mode</label>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-v="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
+            <button type="button" data-v="zen" aria-pressed="false">Zen</button>
+          </div>
         </div>
-        <span class="mode-desc" id="modeDesc"></span>
-      </div>
-      <div class="opt-row">
-        <div class="opt">
+        <p class="mode-desc" id="modeDesc"></p>
+        <div class="optrow">
           <label>Words</label>
           <div class="seg" id="langSeg">
             <button type="button" data-v="en" aria-pressed="true">English</button>
             <button type="button" data-v="tl" aria-pressed="false">Tagalog</button>
           </div>
         </div>
-        <div class="opt">
+        <div class="optrow">
           <label>Difficulty</label>
           <div class="seg" id="diffSeg">
             <button type="button" data-v="easy" aria-pressed="false">Easy</button>
@@ -111,8 +111,10 @@
           </div>
         </div>
       </div>
-      <button class="btn" id="startBtn" type="button">Start</button>
-      <button class="ghost" id="backBtn" type="button">Back</button>
+      <div class="actions">
+        <button class="ghost" id="backBtn" type="button">Back</button>
+        <button class="btn" id="startBtn" type="button">Start</button>
+      </div>
     </div>
   </div>
 
@@ -127,10 +129,12 @@
         </div>
       </div>
       <span class="board-status" id="boardStatus">Loading scores…</span>
-      <div class="podium" id="podium"></div>
-      <ol id="boardList">
-        <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
-      </ol>
+      <div class="board-body">
+        <div class="podium" id="podium"></div>
+        <ol id="boardList">
+          <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
+        </ol>
+      </div>
       <button class="ghost" id="boardBack" type="button">Back</button>
     </section>
   </div>

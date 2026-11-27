@@ -321,7 +321,7 @@ function goBoard() { state = "board"; show("boardScreen"); renderBoard(); }
 function goSetup() {
   state = "setup"; show("setupScreen"); Music.stop(); setPauseIcon(); updateTyped();
   if (!S || S.words.length === 0) demo();
-  setTimeout(() => (nameInput.value ? $("startBtn") : nameInput).focus(), 30);
+  if (!nameInput.value) setTimeout(() => nameInput.focus(), 30); // Enter starts the run, so Start needs no focus
 }
 function start() {
   if (!checkName()) { if (state !== "setup") goSetup(); nameInput.focus(); return; }

@@ -68,7 +68,9 @@ function card(r, i, isMe, label, withMode) {
   li.append(el("span", "rk", i + 1), avatar(r.name), who, el("b", "lsc", (r.score || 0).toLocaleString()));
   return li;
 }
+// Top 8 (podium + 5 cards) so the board always fits the game frame without scrolling.
 function fillBoard(rows, isMe, label, withMode) {
+  rows = rows.slice(0, 8);
   podium(rows, isMe, label);
   rows.slice(3).forEach((r, k) => boardList.appendChild(card(r, k + 3, isMe, label, withMode)));
 }
@@ -101,13 +103,13 @@ function renderBoard() {
     if (globalState === "off") { boardStatus.textContent = "The global leaderboard isn't connected yet. Your scores are in the You tab."; boardList.innerHTML = `<li class="empty">Connect Firebase to share scores with everyone who plays.</li>`; return; }
     if (globalState === "error") { boardStatus.textContent = "Couldn't reach the leaderboard. Check your connection and refresh."; return; }
     if (globalState === "loading") { boardStatus.textContent = "Loading scores…"; return; }
-    boardStatus.textContent = "Live · top 10 players · Classic mode";
+    boardStatus.textContent = "Live · top players · Classic mode";
     if (!globalRows.length) { boardList.innerHTML = `<li class="empty">No scores yet. Play a round and take the top spot.</li>`; return; }
     const me = getPlayerName().toLowerCase();
     fillBoard(globalRows, r => String(r.name).toLowerCase() === me, r => r.name, false);
   } else {
     const runs = loadRuns();
-    boardStatus.textContent = runs.length ? "Your 10 best games on this device, every mode" : "Saved on this device";
+    boardStatus.textContent = runs.length ? "Your best games on this device, every mode" : "Saved on this device";
     if (!runs.length) { boardList.innerHTML = `<li class="empty">No games yet. Your 10 best runs will show up here.</li>`; return; }
     const label = r => r.name || "You"; label.local = true;
     fillBoard(runs, r => r.at === lastPostedAt, label, true);
