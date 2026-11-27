@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-state="home">
 
 <div id="splash" aria-hidden="true">
   <div class="logo">w<span class="ot">o</span>rdfall</div>
@@ -57,16 +57,18 @@
       </button>
     </div>
 
-  <!-- Home -->
-  <div class="overlay" id="homeScreen">
-    <div class="sheet home">
-      <h1 class="headline">Type the words<br>before they land.</h1>
+  <!-- Home: arcade title screen -->
+  <div class="overlay title-ov" id="homeScreen">
+    <div class="title">
+      <span class="kicker">A typing game</span>
+      <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
+      <p class="headline">Type the words before they land.</p>
       <p class="tagline">Classic, Sprint or Zen &middot; English or Tagalog</p>
-      <button class="btn" id="playBtn" type="button">Play</button>
-      <div class="links">
+      <button class="press" id="playBtn" type="button">Press Enter to play</button>
+      <div class="meta">
+        <button class="textbtn" id="homeScores" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>Scores</button>
+        <span aria-hidden="true">&middot;</span>
         <span>Best <b id="best">0</b></span>
-        <span class="sep" aria-hidden="true"></span>
-        <span>or press <kbd>Enter</kbd></span>
       </div>
       <ol class="steps" aria-label="How to play">
         <li><b>1</b>Type the first letter</li>
@@ -76,45 +78,36 @@
     </div>
   </div>
 
-  <!-- Setup -->
-  <div class="overlay" id="setupScreen" hidden>
-    <div class="sheet setup">
-      <h2>Set up your run</h2>
+  <!-- Setup: name, mode cards, language and difficulty -->
+  <div class="overlay title-ov" id="setupScreen" hidden>
+    <div class="title setup2">
       <div class="name-field">
-        <label for="playerName">Your name</label>
+        <label for="playerName">Player name</label>
         <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
         <span class="name-err" id="nameErr" role="alert"></span>
       </div>
-      <div class="opts">
-        <div class="optrow">
-          <label>Mode</label>
-          <div class="seg" id="modeSeg">
-            <button type="button" data-v="classic" aria-pressed="true">Classic</button>
-            <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
-            <button type="button" data-v="zen" aria-pressed="false">Zen</button>
-          </div>
+      <span class="kicker">Choose a mode</span>
+      <div class="modes" id="modeSeg" role="group" aria-label="Mode">
+        <button type="button" data-v="classic" aria-pressed="true"><i aria-hidden="true">&hearts;&hearts;&hearts;</i><b>Classic</b><small>Lives, faster levels</small></button>
+        <button type="button" data-v="sprint" aria-pressed="false"><i aria-hidden="true">60s</i><b>Sprint</b><small>60 seconds</small></button>
+        <button type="button" data-v="zen" aria-pressed="false"><i aria-hidden="true">&infin;</i><b>Zen</b><small>Just practice</small></button>
+      </div>
+      <p class="mode-desc" id="modeDesc"></p>
+      <div class="toggles">
+        <div class="tt" id="langSeg" role="group" aria-label="Words">
+          <span class="tt-label">Words</span>
+          <button type="button" data-v="en" aria-pressed="true">English</button>
+          <button type="button" data-v="tl" aria-pressed="false">Tagalog</button>
         </div>
-        <p class="mode-desc" id="modeDesc"></p>
-        <div class="optrow">
-          <label>Words</label>
-          <div class="seg" id="langSeg">
-            <button type="button" data-v="en" aria-pressed="true">English</button>
-            <button type="button" data-v="tl" aria-pressed="false">Tagalog</button>
-          </div>
-        </div>
-        <div class="optrow">
-          <label>Difficulty</label>
-          <div class="seg" id="diffSeg">
-            <button type="button" data-v="easy" aria-pressed="false">Easy</button>
-            <button type="button" data-v="normal" aria-pressed="true">Normal</button>
-            <button type="button" data-v="hard" aria-pressed="false">Hard</button>
-          </div>
+        <div class="tt" id="diffSeg" role="group" aria-label="Difficulty">
+          <span class="tt-label">Difficulty</span>
+          <button type="button" data-v="easy" aria-pressed="false">Easy</button>
+          <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-v="hard" aria-pressed="false">Hard</button>
         </div>
       </div>
-      <div class="actions">
-        <button class="ghost" id="backBtn" type="button">Back</button>
-        <button class="btn" id="startBtn" type="button">Start</button>
-      </div>
+      <button class="press primary" id="startBtn" type="button">Enter to start</button>
+      <button class="textbtn" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
     </div>
   </div>
 

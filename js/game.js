@@ -405,6 +405,7 @@ $("endBtn").onclick = () => { if (state === "pause") { show(null); startDying("R
 $("menuBtn").onclick = goSetup;
 $("quitBtn").onclick = $("homeBtn").onclick = goHome;
 $("seeBoard").onclick = goBoard;
+$("homeScores").onclick = goBoard;
 $("boardBack").onclick = goHome;
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
 

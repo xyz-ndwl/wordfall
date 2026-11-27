@@ -126,7 +126,7 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 .sheet p{margin:0;color:var(--muted);font-size:15px}
 
 /* home: one card, with the street dimmed behind it so the text reads */
-#homeScreen{background:color-mix(in srgb, var(--ink) 45%, transparent)}
+#homeScreen,#setupScreen{background:color-mix(in srgb, var(--ink) 74%, transparent)}
 .home{max-width:500px;gap:12px;padding:30px 30px 22px}
 .headline{margin:0;font:800 clamp(28px,3.6vw,42px)/1.08 var(--f-display);letter-spacing:-.025em;text-wrap:balance}
 .tagline{margin:0;color:var(--muted);font-size:15px}
@@ -306,3 +306,55 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
   #splash .ot,.sbar i,#countNum.pop{animation:none}
   .sbar i{width:100%}
 }
+
+/* ---------- title screen (Home) and mode select (Setup): no panel, darkened street ---------- */
+.title{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;width:100%;max-width:620px}
+.kicker{font:600 11px var(--f-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.title .logo{font-size:clamp(56px,9vw,100px);margin:0 0 2px}
+.title .headline{margin:0;font:800 clamp(18px,2.3vw,26px)/1.2 var(--f-display);letter-spacing:-.01em}
+.title .tagline{margin:-4px 0 0;font-size:14px;color:var(--muted)}
+.press{margin-top:12px;cursor:pointer;color:var(--accent);background:var(--accent-soft);border:2px solid var(--accent);font:800 clamp(17px,2.1vw,22px) var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:12px 30px;border-radius:16px;animation:pulse 1.8s ease-in-out infinite;transition:background-color .15s,color .15s,transform .12s}
+.press:hover,.press:focus-visible{animation:none;background:var(--accent);color:var(--accent-ink);transform:translateY(-1px)}
+.press:active{transform:translateY(1px)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent)}50%{box-shadow:0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent)}}
+/* Start (Setup): solid primary button with a pressable edge */
+.press.primary{animation:none;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 5px 0 color-mix(in srgb, var(--accent) 60%, #000)}
+.press.primary:hover,.press.primary:focus-visible{filter:brightness(1.06)}
+.press.primary:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb, var(--accent) 60%, #000)}
+.meta{display:flex;gap:10px;align-items:center;margin-top:12px;font:500 13px var(--f-mono);color:var(--muted)}
+.meta b{color:var(--text)}
+/* small secondary key: solid, with a pressable edge like the Start button */
+.textbtn{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:0;padding:8px 16px 8px 13px;border-radius:12px;color:var(--text);font:700 14px var(--f-display);cursor:pointer;box-shadow:0 3px 0 color-mix(in srgb, var(--panel) 55%, #000),inset 0 1px 0 #ffffff14;transition:transform .1s,box-shadow .1s,color .15s}
+.textbtn svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.textbtn:hover,.textbtn:focus-visible{transform:translateY(-1px);color:var(--accent)}
+.textbtn:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb, var(--panel) 55%, #000)}
+.title .steps{margin-top:14px;padding-top:14px;font:500 12px var(--f-mono);max-width:560px}
+
+.setup2{gap:12px;max-width:580px}
+.setup2 .name-field{max-width:300px;margin-bottom:4px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.modes button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 8px 14px;border-radius:16px;background:var(--glass);border:1.5px solid color-mix(in srgb, var(--line) 85%, transparent);color:var(--text);cursor:pointer;transition:transform .12s,border-color .15s,background-color .15s}
+.modes button:hover{transform:translateY(-2px);border-color:color-mix(in srgb, var(--accent) 60%, transparent)}
+.modes button i{font-style:normal;font:700 18px var(--f-mono);color:var(--accent);height:26px;display:grid;place-items:center}
+.modes button b{font:800 18px var(--f-display)}
+.modes button small{font-size:12px;color:var(--muted)}
+.modes button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent)}
+.setup2 .mode-desc{margin:0;text-align:center;font-size:13px}
+.toggles{display:flex;gap:10px 32px;justify-content:center;flex-wrap:wrap}
+.tt{display:flex;gap:2px;align-items:center}
+.tt-label{font:600 10px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.tt{gap:6px}
+.tt button{background:var(--glass);border:1.5px solid transparent;color:var(--muted);font:700 14px var(--f-display);padding:6px 14px;border-radius:999px;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
+.tt button:hover{color:var(--text);border-color:color-mix(in srgb, var(--accent) 60%, transparent)}
+.tt button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.setup2 .press{margin-top:8px;padding:12px 44px}
+.setup2 #backBtn{margin-top:2px}
+
+/* the header logo hides on Home, where the big logo is shown */
+.pagehead .logo{transition:opacity .3s}
+body[data-state="home"] .pagehead .logo{opacity:0}
+
+@media (max-height:700px){ .title{gap:7px} .title .logo{font-size:56px} .title .steps{margin-top:8px;padding-top:10px} .modes button{padding:10px 6px 9px} }
+@media (max-width:520px){ .modes{gap:6px} .modes button b{font-size:15px} .modes button small{font-size:11px} }
+@media (prefers-reduced-motion:reduce){ .press{animation:none} }
+.modes button{cursor:pointer}
