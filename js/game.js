@@ -1,0 +1,607 @@
+// Wordfall: the game itself. Screens, input, the game loop and canvas drawing.
+// Flow: home → setup → count (3, 2, 1) → play ⇄ pause → dying (slow-mo) → over (results)
+(() => {
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), field = $("field");
+const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- theme (sun / moon switch) ----------
+const root = document.documentElement;
+let mq = null; try { mq = matchMedia("(prefers-color-scheme: dark)"); } catch (e) {}
+let theme = store.get("wordfall-theme");
+if (theme !== "light" && theme !== "dark") theme = null;
+let C = {}, dark = false;
+const isDark = () => theme ? theme === "dark" : !!(mq && mq.matches);
+// The canvas can't read CSS variables directly, so copy the theme colors into C.
+function readColors() {
+  const s = getComputedStyle(root);
+  ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "window"]
+    .forEach(k => C[k.replace("-", "_")] = s.getPropertyValue("--" + k).trim());
+  dark = isDark();
+}
+function applyTheme() {
+  if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+  $("themeBtn").setAttribute("aria-checked", isDark());
+  readColors();
+}
+$("themeBtn").addEventListener("click", () => {
+  theme = isDark() ? "light" : "dark";
+  store.set("wordfall-theme", theme);
+  applyTheme();
+  Sfx.tick(isDark() ? 0 : 4);
+});
+if (mq) try { mq.addEventListener("change", applyTheme); } catch (e) {}
+applyTheme();
+
+function hex(c) {
+  c = (c || "#000000").replace("#", "");
+  if (c.length === 3) c = c.split("").map(x => x + x).join("");
+  const n = parseInt(c.slice(0, 6), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+}
+const rgba = (c, a) => `rgba(${hex(c).join(",")},${a})`;
+function mix(a, b, k) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; }
+
+// ---------- canvas sizing ----------
+let W = 0, H = 0, dpr = 1, scale = 1, stars = [], skyline = [], clouds = [];
+function resize() {
+  const r = stage.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scale = Math.max(0.75, Math.min(1.15, W / 700));
+  stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.3 + .2, t: Math.random() * 6 }));
+  clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: 40 + i * (H * .12) + Math.random() * 20, s: .6 + Math.random() * .7, v: 6 + Math.random() * 10 }));
+  skyline = []; let x = 0;
+  while (x < W) { const w = 24 + Math.random() * 46; skyline.push({ x, w, h: 18 + Math.random() * 46, lit: Array.from({ length: 6 }, () => Math.random() < .35) }); x += w + 2; }
+}
+window.addEventListener("resize", resize);
+
+// ---------- settings (remembered between visits) ----------
+const keep = (k, ok, d) => { const v = store.get(k); return ok.includes(v) ? v : d; };
+let lang = keep("wordfall-lang", ["en", "tl"], "en");
+let diff = keep("wordfall-diff", ["easy", "normal", "hard"], "normal");
+let mode = keep("wordfall-mode", ["classic", "sprint", "zen"], "classic");
+prefs.sfx = store.get("wordfall-sfx") !== "off";
+prefs.music = store.get("wordfall-music") !== "off";
+
+function showBest() { $("best").textContent = getBest(mode).toLocaleString(); $("best").parentElement.title = "Best score in " + MODES[mode].label; }
+function seg(id, current, set) {
+  const el = $(id);
+  el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === current));
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    set(b.dataset.v); Sfx.tick(0);
+  });
+}
+function showModeDesc() { $("modeDesc").textContent = MODES[mode].desc; }
+seg("langSeg", lang, v => { lang = v; store.set("wordfall-lang", v); });
+seg("diffSeg", diff, v => { diff = v; store.set("wordfall-diff", v); });
+seg("modeSeg", mode, v => { mode = v; store.set("wordfall-mode", v); showModeDesc(); showBest(); });
+showModeDesc(); showBest();
+
+function syncToggles() {
+  $("soundBtn").setAttribute("aria-pressed", prefs.sfx); $("soundBtn").title = "Sound effects: " + (prefs.sfx ? "on" : "off");
+  $("musicBtn").setAttribute("aria-pressed", prefs.music); $("musicBtn").title = "Background music: " + (prefs.music ? "on" : "off");
+}
+$("soundBtn").addEventListener("click", () => { prefs.sfx = !prefs.sfx; store.set("wordfall-sfx", prefs.sfx ? "on" : "off"); syncToggles(); Sfx.tick(2); });
+$("musicBtn").addEventListener("click", () => {
+  prefs.music = !prefs.music; store.set("wordfall-music", prefs.music ? "on" : "off"); syncToggles();
+  if (prefs.music && state === "play") Music.start(); else Music.stop();
+});
+syncToggles();
+
+// ---------- game state ----------
+let S = null, state = "home", last = 0;
+Music.levelFn = () => S && state === "play" ? S.level : 1;
+
+function newGame() {
+  const d = DIFF[diff], m = MODES[mode], lives = m.lives ? d.lives : 0;
+  S = { words: [], parts: [], pops: [], target: null, score: 0, level: 1, cleared: 0, lives, maxLives: lives,
+    combo: 0, bestCombo: 0, correct: 0, wrong: 0, time: 0, spawnT: .3, flash: 0, banner: 0, bannerText: "",
+    d, m, mode, lang, diff, timeLeft: m.timer, slowT: 0, dying: 0, countT: 0, countN: 0, boss: null, bossDue: false,
+    buckets: [0], missed: {}, end: "" };
+}
+const speedLevel = () => S.mode === "zen" ? Math.min(S.level, 5) : S.level;
+// Prefer words whose first letter isn't already on screen, so the first keypress picks one word.
+function freshFrom(list) {
+  const onScreen = new Set(S.words.map(w => w.text[0]));
+  const free = list.filter(w => !onScreen.has(w[0]));
+  return pick(free.length ? free : list);
+}
+function pickWord() {
+  const pool = WORDS[lang], lv = S.level, r = Math.random();
+  const bucket = lv < 3 ? (r < .65 ? "short" : "mid") : lv < 6 ? (r < .3 ? "short" : r < .8 ? "mid" : "long") : (r < .15 ? "short" : r < .55 ? "mid" : "long");
+  return freshFrom(pool[bucket]);
+}
+function pickSpecial() {
+  if (S.level < 3 || Math.random() > .12) return null;
+  const pool = ["gold", "gold", "ice", "bomb"];
+  if ((S.m.lives && S.lives < S.maxLives) || S.mode === "sprint") pool.push("heart", "heart");
+  return pick(pool);
+}
+const wordFont = size => `600 ${Math.round(18 * scale * size)}px ${MONO}`;
+function spawn(boss) {
+  const text = boss ? freshFrom(BOSS[lang]) : pickWord();
+  const size = boss ? 1.35 : 1;
+  ctx.font = wordFont(size);
+  const tw = ctx.measureText(text).width + 20;
+  const x = 10 + Math.random() * Math.max(10, W - tw - 20);
+  const base = (26 + speedLevel() * 5.5) * S.d.speed * (H / 500);
+  const w = { text, x, y: -10, w: tw, typed: 0, shake: 0, size, boss: !!boss, kind: boss ? null : pickSpecial(),
+    speed: boss ? base * .42 : base * (.85 + Math.random() * .3) };
+  S.words.push(w);
+  if (boss) S.boss = w;
+}
+
+function handleChar(c) {
+  if (state !== "play") return;
+  c = c.toLowerCase();
+  if (!/[a-z]/.test(c)) return;
+  let t = S.target;
+  if (!t) {
+    const cand = S.words.filter(w => w.text[0] === c).sort((a, b) => b.y - a.y);
+    if (!cand.length) return miss();
+    t = S.target = cand[0];
+  }
+  if (t.text[t.typed] === c) {
+    t.typed++; S.correct++; S.buckets[S.buckets.length - 1]++;
+    if (t.typed === t.text.length) clearWord(t); else Sfx.tick(t.typed);
+  } else { t.shake = .25; S.missed[t.text] = (S.missed[t.text] || 0) + 1; miss(); }
+  updateTyped();
+}
+function backspace() {
+  const t = S && S.target; if (state !== "play" || !t) return;
+  t.typed = Math.max(0, t.typed - 1);
+  if (!t.typed) S.target = null;
+  updateTyped();
+}
+let errTimer = 0;
+function miss() {
+  S.wrong++; S.combo = 0; S.flash = .2;
+  Sfx.error();
+  const tb = $("typebar"); tb.classList.add("err"); clearTimeout(errTimer); errTimer = setTimeout(() => tb.classList.remove("err"), 220);
+  updateHud();
+}
+function explode(w, color) {
+  ctx.font = wordFont(w.size);
+  let cx = w.x + 10;
+  for (const ch of w.text) {
+    S.parts.push({ ch, size: w.size, x: cx, y: w.y, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 160, life: .8, rot: 0, vr: (Math.random() - .5) * 8 });
+    cx += ctx.measureText(ch).width;
+  }
+  for (let i = 0; i < 10; i++) S.parts.push({ dot: true, color, x: w.x + w.w / 2, y: w.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .5 });
+}
+function banner(text, t = 1.6) { S.bannerText = text; S.banner = t; }
+const comboMult = () => Math.min(5, 1 + Math.floor(S.combo / 8));
+function clearWord(w) {
+  S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+  let pts = w.text.length * 10 * comboMult();
+  if (w.kind === "gold") pts *= 2;
+  if (w.boss) pts *= 3;
+  S.score += pts; S.cleared++;
+  const sp = w.kind && SPECIAL[w.kind];
+  explode(w, sp ? sp.color : C.good);
+  S.pops.push({ text: "+" + pts.toLocaleString(), x: w.x + w.w / 2, y: w.y - 14, life: .9, color: sp ? sp.color : C.accent });
+  S.words.splice(S.words.indexOf(w), 1);
+  S.target = null;
+
+  if (w.boss) { S.boss = null; banner("Boss cleared!"); Sfx.level(); }
+  else if (w.kind === "ice") { S.slowT = 3.5; banner("Slow motion", 1.2); Sfx.special(); }
+  else if (w.kind === "bomb") {
+    for (const o of S.words) { S.score += o.text.length * 5; explode(o, SPECIAL.bomb.color); }
+    S.words.length = 0; S.boss = null; S.flash = .15;
+    banner("Boom!", 1.2); Sfx.boom();
+  } else if (w.kind === "heart") {
+    if (S.m.lives) { S.lives = Math.min(S.maxLives, S.lives + 1); banner("+1 life", 1.2); }
+    else { S.timeLeft += 5; banner("+5 seconds", 1.2); }
+    Sfx.special();
+  } else if (w.kind === "gold") { Sfx.special(); }
+
+  // every 10 words: level up; every 5th level drops a boss word
+  if (S.cleared % 10 === 0) {
+    S.level++;
+    if (S.level % 5 === 0) S.bossDue = true;
+    else banner("Level " + S.level);
+    if (!w.boss) Sfx.level();
+  } else if (!w.kind && !w.boss) Sfx.clear();
+  updateHud();
+}
+
+// ---------- input ----------
+// Mobile keyboards send text through the hidden field; desktop keys are handled on keydown.
+field.addEventListener("input", () => { const v = field.value; field.value = ""; for (const ch of v) handleChar(ch); });
+document.addEventListener("keydown", e => {
+  const inName = e.target === nameInput;
+  const onBtn = e.target.closest && e.target.closest("button");
+  if (e.key === "Escape") {
+    if (state === "play" || state === "pause") { e.preventDefault(); togglePause(); }
+    return;
+  }
+  if (inName) return;
+  if (e.key === "Enter") {
+    if (onBtn) return;
+    e.preventDefault();
+    if (state === "home") goSetup();
+    else if (state === "setup" || state === "over") start();
+    else if (state === "pause") togglePause();
+    return;
+  }
+  if (state !== "play") return;
+  if (e.key === "Backspace") { e.preventDefault(); backspace(); return; }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    if (document.activeElement !== field) field.focus();
+    handleChar(e.key);
+  }
+});
+stage.addEventListener("pointerdown", () => { if (state === "play") field.focus(); });
+
+// ---------- HUD ----------
+function updateTyped() {
+  const el = $("typed");
+  if (state === "play" && S.target) {
+    const t = S.target;
+    el.innerHTML = `<span class="done">${t.text.slice(0, t.typed)}</span><span class="rest">${t.text.slice(t.typed)}</span>`;
+  } else if (state === "play") el.innerHTML = `<span class="hint">Type the first letter of any word</span>`;
+  else if (state === "count") el.innerHTML = `<span class="hint">Get ready…</span>`;
+  else el.innerHTML = `<span class="hint">Press Enter to play</span>`;
+}
+const wpm = () => S.time > 3 ? Math.round((S.correct / 5) / (S.time / 60)) : 0;
+const acc = () => { const t = S.correct + S.wrong; return t ? Math.round(S.correct / t * 100) : 100; };
+function updateLives() {
+  const el = $("lives"), lbl = $("livesLabel");
+  if (S.m.timer) {
+    const s = Math.ceil(S.timeLeft);
+    lbl.textContent = "Time"; el.className = "lives txt";
+    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  } else if (!S.m.lives) {
+    lbl.textContent = "Lives"; el.className = "lives txt"; el.textContent = "∞";
+  } else {
+    lbl.textContent = "Lives"; el.className = "lives";
+    el.innerHTML = Array.from({ length: S.maxLives }, (_, i) => `<i class="${i < S.lives ? "" : "off"}"></i>`).join("");
+  }
+}
+function updateHud() {
+  $("score").textContent = S.score.toLocaleString();
+  $("level").textContent = S.level;
+  $("wpm").textContent = wpm();
+  $("acc").textContent = acc() + "%";
+  $("combo").textContent = "x" + comboMult() + (S.combo ? ` · ${S.combo}` : "");
+  updateLives();
+}
+
+// ---------- screens and flow ----------
+const SCREENS = ["homeScreen", "setupScreen", "countScreen", "pauseScreen", "overScreen"];
+function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); }
+function setPauseIcon() {
+  const b = $("pauseBtn"), p = state === "pause";
+  b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
+}
+function goHome() {
+  state = "home"; show("homeScreen"); Music.stop(); demo(); setPauseIcon(); updateTyped(); renderTop3();
+  setTimeout(() => $("playBtn").focus(), 30);
+}
+function goSetup() {
+  state = "setup"; show("setupScreen"); Music.stop(); setPauseIcon(); updateTyped();
+  if (!S || S.words.length === 0) demo();
+  setTimeout(() => (nameInput.value ? $("startBtn") : nameInput).focus(), 30);
+}
+function start() {
+  if (!checkName()) { if (state !== "setup") goSetup(); nameInput.focus(); return; }
+  $("playingAs").textContent = playerName;
+  newGame(); state = "count"; S.countT = 3; S.countN = 0;
+  show("countScreen"); setPauseIcon(); updateHud(); updateTyped(); field.focus();
+  audio();
+}
+function setCount(n) {
+  const el = $("countNum");
+  el.textContent = n || "Go!";
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  Sfx.count(n);
+}
+function togglePause() {
+  if (state === "play") { state = "pause"; show("pauseScreen"); Music.stop(); }
+  else if (state === "pause") { state = "play"; show(null); last = performance.now(); field.focus(); Music.start(); }
+  setPauseIcon();
+}
+function startDying(reason) {
+  S.end = reason || MODES[S.mode].title;
+  state = "dying"; S.dying = 1.3; S.target = null; S.flash = .5;
+  Music.stop(); Sfx.over(); updateTyped(); setPauseIcon();
+}
+function showResults() {
+  state = "over"; show("overScreen"); Music.stop(); setPauseIcon();
+  const isBest = S.score > getBest(S.mode);
+  if (isBest) { store.set(bestKey(S.mode), S.score); showBest(); }
+  $("overTitle").textContent = S.end || MODES[S.mode].title;
+  $("newBest").hidden = !isBest || S.score === 0;
+  $("rScore").textContent = S.score.toLocaleString(); $("rLevel").textContent = S.level;
+  $("rWpm").textContent = wpm(); $("rAcc").textContent = acc() + "%";
+  $("rWords").textContent = S.cleared; $("rCombo").textContent = S.bestCombo;
+  $("playingMode").textContent = `${MODES[S.mode].label} · ${DIFF_LABEL[S.diff]} · ${LANG_LABEL[S.lang]}`;
+  const missed = Object.entries(S.missed).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $("missBox").hidden = !missed.length;
+  $("missChips").innerHTML = "";
+  missed.forEach(([w, n]) => {
+    const s = document.createElement("span"); s.textContent = w;
+    if (n > 1) { const b = document.createElement("b"); b.textContent = "×" + n; s.appendChild(b); }
+    $("missChips").appendChild(s);
+  });
+  updateTyped();
+  requestAnimationFrame(drawChart);
+  submitScore({ name: playerName, score: S.score, wpm: wpm(), acc: acc(), level: S.level, lang: S.lang, diff: S.diff, mode: S.mode });
+  setTimeout(() => $("againBtn").focus(), 50);
+}
+// WPM per 5-second slice, drawn as a small area chart on the results card.
+function drawChart() {
+  const c = $("wpmChart"), g = c.getContext("2d");
+  let pts = S.buckets.map(n => n * 2.4); // chars in 5s → words per minute
+  if (S.time % 5 < 2 && pts.length > 1) pts = pts.slice(0, -1); // drop a too-short last slice
+  const enough = pts.length >= 2;
+  c.hidden = !enough; $("chartEmpty").hidden = enough;
+  if (!enough) return;
+  const w = c.clientWidth, h = c.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = w * r; c.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  const max = Math.max(20, ...pts) * 1.25, pad = 4;
+  const X = i => pad + i * (w - pad * 2) / (pts.length - 1), Y = v => h - 14 - v / max * (h - 22);
+  g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+  g.lineTo(X(pts.length - 1), h - 14); g.lineTo(X(0), h - 14); g.closePath();
+  g.fillStyle = rgba(C.accent, .18); g.fill();
+  g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+  g.strokeStyle = C.accent; g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
+  g.fillStyle = C.line; g.fillRect(0, h - 14, w, 1);
+  const top = pts.indexOf(Math.max(...pts)), right = top > pts.length / 2;
+  g.fillStyle = C.accent; g.beginPath(); g.arc(X(top), Y(pts[top]), 3.5, 0, 7); g.fill();
+  g.font = `600 11px ${MONO}`; g.fillStyle = C.muted; g.textBaseline = "alphabetic";
+  g.textAlign = "left"; g.fillText("0s", 0, h - 2);
+  g.textAlign = "right"; g.fillText(Math.round(S.time) + "s", w, h - 2);
+  g.textAlign = right ? "right" : "left";
+  g.fillStyle = C.text; g.fillText("peak " + Math.round(pts[top]), X(top) + (right ? -8 : 8), Math.max(12, Y(pts[top]) + 4));
+}
+
+$("playBtn").onclick = goSetup;
+$("backBtn").onclick = goHome;
+$("startBtn").onclick = start;
+$("againBtn").onclick = start;
+$("resumeBtn").onclick = togglePause;
+$("pauseBtn").onclick = togglePause;
+$("endBtn").onclick = () => { if (state === "pause") { show(null); startDying("Run ended"); S.dying = .01; } };
+$("menuBtn").onclick = goSetup;
+$("quitBtn").onclick = $("homeBtn").onclick = goHome;
+$("seeBoard").onclick = () => document.querySelector(".board").scrollIntoView({ behavior: "smooth", block: "start" });
+document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
+
+// ---------- loop ----------
+function update(rdt) {
+  let dt = rdt;
+  if (state === "dying") {
+    S.dying -= rdt; dt = rdt * .2; // slow motion before the results
+    if (S.dying <= 0) return showResults();
+  } else {
+    S.time += dt;
+    const bi = Math.floor(S.time / 5); while (S.buckets.length <= bi) S.buckets.push(0);
+    if (S.m.timer) {
+      const before = Math.ceil(S.timeLeft);
+      S.timeLeft -= dt;
+      if (Math.ceil(S.timeLeft) !== before) updateLives();
+      if (S.timeLeft <= 0) { S.timeLeft = 0; updateLives(); return startDying(); }
+    }
+    if (S.bossDue && !S.boss) { S.bossDue = false; spawn(true); banner("Boss word!", 1.8); Sfx.boss(); }
+    S.spawnT -= dt;
+    if (S.spawnT <= 0) {
+      spawn();
+      S.spawnT = Math.max(.55, 2.3 - speedLevel() * .14) * S.d.spawn * (.8 + Math.random() * .4) * (S.boss ? 1.7 : 1);
+    }
+  }
+  S.slowT = Math.max(0, S.slowT - dt);
+  const slow = S.slowT > 0 ? .35 : 1;
+  const ground = H - 34;
+  for (let i = S.words.length - 1; i >= 0; i--) {
+    const w = S.words[i];
+    w.y += w.speed * slow * (w === S.target ? .9 : 1) * dt;
+    w.shake = Math.max(0, w.shake - dt);
+    if (w.y > ground && state === "play") {
+      S.words.splice(i, 1);
+      if (S.target === w) S.target = null;
+      if (S.boss === w) S.boss = null;
+      S.missed[w.text] = (S.missed[w.text] || 0) + 1;
+      S.combo = 0; S.flash = .35;
+      stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+      Sfx.ground();
+      if (S.m.lives) {
+        S.lives = Math.max(0, S.lives - (w.boss ? 2 : 1));
+        if (S.lives <= 0) { updateHud(); return startDying(); }
+      }
+      updateHud(); updateTyped();
+    }
+  }
+  for (let i = S.parts.length - 1; i >= 0; i--) {
+    const p = S.parts[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt;
+    if (p.rot !== undefined) p.rot += p.vr * dt;
+    if (p.life <= 0) S.parts.splice(i, 1);
+  }
+  for (let i = S.pops.length - 1; i >= 0; i--) {
+    const p = S.pops[i]; p.y -= 38 * dt; p.life -= dt;
+    if (p.life <= 0) S.pops.splice(i, 1);
+  }
+  S.flash = Math.max(0, S.flash - rdt);
+  S.banner = Math.max(0, S.banner - dt);
+  if (Math.floor(S.time * 2) !== Math.floor((S.time - dt) * 2)) $("wpm").textContent = wpm();
+}
+
+// ---------- drawing ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function cloud(x, y, s) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, 34 * s, 14 * s, 0, 0, 7);
+  ctx.ellipse(x - 22 * s, y + 4 * s, 20 * s, 10 * s, 0, 0, 7);
+  ctx.ellipse(x + 20 * s, y - 6 * s, 22 * s, 14 * s, 0, 0, 7);
+  ctx.fill();
+}
+function drawSky(t, dt) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, C.sky_top); g.addColorStop(1, C.sky_bottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (dark) {
+    for (const s of stars) {
+      ctx.fillStyle = rgba(C.text, .25 + .35 * Math.sin(t * 1.5 + s.t));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+    }
+    const mx = W - 70, my = 64; // moon
+    ctx.fillStyle = "rgba(243,238,221,.07)"; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill();
+    ctx.fillStyle = "#f3eedd"; ctx.beginPath(); ctx.arc(mx, my, 22, 0, 7); ctx.fill();
+    ctx.fillStyle = C.sky_top; ctx.beginPath(); ctx.arc(mx + 9, my - 6, 19, 0, 7); ctx.fill();
+  } else {
+    const sx = W - 76, sy = 70; // sun
+    ctx.fillStyle = "rgba(255,226,150,.45)"; ctx.beginPath(); ctx.arc(sx, sy, 50 + Math.sin(t * 1.2) * 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffc24b"; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (const c of clouds) {
+      c.x += c.v * (dt || 0);
+      if (c.x - 80 > W) c.x = -80;
+      cloud(c.x, c.y, c.s);
+    }
+  }
+  const ground = H - 34;
+  const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
+  dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .12 : .08));
+  ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
+  ctx.fillStyle = C.line; ctx.fillRect(0, ground, W, 1);
+  for (const b of skyline) {
+    ctx.fillStyle = C.city; ctx.fillRect(b.x, ground - b.h + 34, b.w, b.h);
+    ctx.fillStyle = rgba(C.window, dark ? .55 : .7);
+    b.lit.forEach((on, i) => { if (on) ctx.fillRect(b.x + 6 + (i % 2) * (b.w / 2 - 4), ground - b.h + 42 + Math.floor(i / 2) * 12, 4, 5); });
+  }
+}
+function drawWord(w, t, ground) {
+  const fs = Math.round(18 * scale * w.size);
+  ctx.font = wordFont(w.size);
+  const isT = w === S.target, sp = w.kind && SPECIAL[w.kind];
+  const danger = Math.max(0, (w.y - (ground - 140)) / 140);
+  const sx = w.shake ? Math.sin(w.shake * 80) * 3 : 0;
+  const x = w.x + sx, y = w.y, h = fs + 14;
+  ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(sp ? sp.color : C.text, sp ? .25 : .06);
+  ctx.fillRect(x + w.w / 2 - 1, y - h / 2 - 40, 2, 40);
+  ctx.fillStyle = isT ? mix(C.night, C.text, .07) : sp ? mix(C.night, sp.color, dark ? .2 : .14) : w.boss ? mix(C.night, C.danger, dark ? .16 : .08) : rgba(C.night, .92);
+  ctx.strokeStyle = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : danger > .3 ? C.danger : C.line;
+  ctx.lineWidth = isT || w.boss ? 2 : sp ? 1.5 : 1;
+  if (sp && !isT) { ctx.shadowColor = sp.color; ctx.shadowBlur = 10 + Math.sin(t * 6) * 4; }
+  roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  let cx = x + 10;
+  for (let i = 0; i < w.text.length; i++) {
+    const ch = w.text[i];
+    ctx.fillStyle = i < w.typed ? C.accent : danger > .3 ? mix(C.text, C.danger, Math.min(1, danger)) : C.text;
+    ctx.fillText(ch, cx, y + 1);
+    cx += ctx.measureText(ch).width;
+  }
+  if (sp || w.boss) { // small tag pill on the corner: x2, slow, boom, +1, boss
+    const tag = w.boss ? "boss" : sp.tag, col = w.boss ? C.danger : sp.color;
+    ctx.font = `700 ${Math.round(10 * scale)}px ${MONO}`;
+    const pw = ctx.measureText(tag).width + 10, ph = Math.round(14 * scale);
+    const px = x + w.w - pw - 6, py = y - h / 2 - ph / 2;
+    ctx.fillStyle = col; roundRect(px, py, pw, ph, ph / 2); ctx.fill();
+    ctx.fillStyle = w.boss || w.kind === "bomb" ? "#ffffff" : "#10162e";
+    ctx.fillText(tag, px + 5, py + ph / 2 + 1);
+  }
+}
+function draw(now, dt) {
+  const t = now / 1000;
+  drawSky(t, dt);
+  if (!S) return;
+  const ground = H - 34;
+  if (S.slowT > 0) { ctx.fillStyle = rgba(SPECIAL.ice.color, Math.min(.12, S.slowT * .05)); ctx.fillRect(0, 0, W, H); }
+  ctx.textBaseline = "middle";
+  for (const w of S.words) drawWord(w, t, ground);
+  for (const p of S.parts) {
+    ctx.globalAlpha = Math.max(0, p.life / .8);
+    if (p.dot) { ctx.fillStyle = p.color || C.good; ctx.fillRect(p.x, p.y, 3, 3); }
+    else { ctx.font = wordFont(p.size || 1); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = C.accent; ctx.fillText(p.ch, 0, 0); ctx.restore(); }
+  }
+  ctx.font = `700 ${Math.round(14 * scale)}px ${MONO}`; ctx.textAlign = "center";
+  for (const p of S.pops) { ctx.globalAlpha = Math.max(0, p.life / .9); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); }
+  ctx.textAlign = "left"; ctx.globalAlpha = 1;
+  if (S.flash > 0) { ctx.fillStyle = rgba(C.danger, Math.min(.35, S.flash * .4)); ctx.fillRect(0, 0, W, H); }
+  if (state === "dying") { ctx.fillStyle = rgba(C.ink, Math.min(.45, (1.3 - S.dying) * .4)); ctx.fillRect(0, 0, W, H); }
+  if (S.banner > 0 && S.bannerText) {
+    ctx.font = `800 ${Math.round(36 * scale)}px "Bricolage Grotesque", system-ui, sans-serif`;
+    ctx.textAlign = "center"; ctx.fillStyle = rgba(C.accent, Math.min(1, S.banner) * .6);
+    ctx.fillText(S.bannerText, W / 2, H * .42); ctx.textAlign = "left";
+  }
+}
+
+// ---------- player name ----------
+const BLOCKED = ["fuck","shit","bitch","cunt","nigg","fag","dick","pussy","puta","gago","tangina","tang ina","ulol","bobo","tanga","kupal","pakyu","titi","pepe","kantot","burat"];
+let playerName = store.get("wordfall-name") || "";
+const nameInput = $("playerName"), nameErr = $("nameErr");
+nameInput.value = playerName;
+function nameProblem(n) {
+  if (n.length < 2) return "Enter a name with at least 2 characters.";
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(n)) return "Use letters, numbers, spaces, dots, dashes or underscores.";
+  const flat = n.toLowerCase().replace(/[^a-z]/g, "");
+  if (BLOCKED.some(w => flat.includes(w.replace(/\s/g, "")))) return "Pick a different name.";
+  return "";
+}
+function checkName() {
+  const n = nameInput.value.trim().replace(/\s+/g, " ");
+  const p = nameProblem(n);
+  nameErr.textContent = p;
+  nameInput.setAttribute("aria-invalid", p ? "true" : "false");
+  if (p) { Sfx.error(); return false; }
+  playerName = n; nameInput.value = n; store.set("wordfall-name", n);
+  return true;
+}
+nameInput.addEventListener("input", () => { if (nameErr.textContent) { nameErr.textContent = ""; nameInput.setAttribute("aria-invalid", "false"); } });
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); start(); } });
+
+// ---------- demo words drifting behind the menus ----------
+function demo() {
+  newGame(); resize();
+  [["pixel"], ["keyboard"], ["orbit", "gold"], ["bituin"], ["sky"]].forEach(([tx, kind], i) => {
+    ctx.font = wordFont(1);
+    S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: 30 + (i * (W - 140) / 4), y: 60 + ((i * 97) % (H * .55)), w: ctx.measureText(tx).width + 20, typed: i === 1 ? 3 : 0, speed: 12 + i * 3, shake: 0 });
+  });
+  S.target = S.words[1];
+  updateHud();
+}
+
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (state === "play" || state === "dying") update(dt);
+  else if (state === "count") {
+    S.countT -= dt;
+    const n = Math.max(0, Math.ceil(S.countT));
+    if (n !== S.countN) { S.countN = n; setCount(n); }
+    if (S.countT <= -0.35) { state = "play"; show(null); updateTyped(); setPauseIcon(); Sfx.start(); Music.start(); field.focus(); }
+  }
+  else if ((state === "home" || state === "setup") && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - 60) w.y = -10; }
+  draw(now, state === "pause" || state === "over" ? 0 : dt);
+}
+function frame(now) { tick(now); requestAnimationFrame(frame); }
+
+// ---------- splash: shown until fonts are ready (at least ~1s, at most ~2s) ----------
+const splashStart = performance.now();
+function hideSplash() {
+  const sp = $("splash"); if (!sp || sp.classList.contains("out")) return;
+  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 450); }, Math.max(0, 1100 - (performance.now() - splashStart)));
+}
+
+// ?debug in the URL exposes game state for testing in the console.
+if (/[?&]debug\b/.test(location.search)) window.__wf = { get S() { return S; }, get state() { return state; }, type: s => { for (const c of s) handleChar(c); },
+  // run the game for `sec` seconds without waiting for the screen (useful when the tab is in the background)
+  step: (sec, fps = 30) => { let t = last; for (let i = 0; i < sec * fps; i++) { t += 1000 / fps; tick(t); } } };
+
+initLeaderboard(() => playerName);
+demo(); renderBoard(); updateTyped();
+Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 2000))])
+  .then(() => { resize(); demo(); hideSplash(); setTimeout(() => $("playBtn").focus(), 50); });
+requestAnimationFrame(frame);
+})();
