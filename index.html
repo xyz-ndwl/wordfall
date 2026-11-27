@@ -6,6 +6,7 @@
 <meta name="description" content="Wordfall: a falling-words typing game with levels, combos, WPM stats, light and dark mode, and synthesized music.">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Wordfall</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(12 16 16)'%3E%3Crect x='5' y='5' width='22' height='22' rx='6' fill='%23ffb547'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%231b1300'%3Eo%3C/text%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
@@ -182,14 +183,74 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   .row .mt{display:none}
 }
 @media (prefers-reduced-motion:reduce){.stage.shake{animation:none}body,.theme-switch .knob{transition:none}}
+
+/* logo: lowercase wordmark with a falling "o" tile */
+.logo{font-family:var(--f-display);font-weight:800;letter-spacing:-.02em;line-height:1;display:inline-flex;align-items:baseline;color:var(--text);margin:0}
+.logo .ot{position:relative;display:inline-grid;place-items:center;font:700 .5em/1 var(--f-mono);width:1.45em;height:1.45em;margin:0 .1em;border-radius:.36em;background:var(--accent);color:var(--accent-ink);transform:translateY(.32em) rotate(12deg)}
+.logo .ot::before,.logo .ot::after{content:"";position:absolute;bottom:calc(100% + .35em);width:.12em;border-radius:1em;background:var(--accent);opacity:.55;transform:rotate(-12deg)}
+.logo .ot::before{left:28%;height:.55em}
+.logo .ot::after{left:58%;height:.8em}
+header .logo{font-size:clamp(30px,6vw,40px)}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:50;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .4s;animation:splashOut .4s 4s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash .logo{font-size:clamp(52px,11vw,78px)}
+#splash .ot{animation:oDrop 1.1s cubic-bezier(.5,0,.75,0) both}
+.sbar{width:150px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:var(--accent);animation:sFill 1.4s ease-out forwards}
+.scap{font-size:12px;color:var(--muted)}
+@keyframes oDrop{0%{transform:translateY(-2.2em) rotate(-25deg);opacity:0}35%{opacity:1}70%{transform:translateY(.32em) rotate(12deg)}80%{transform:translateY(.12em) rotate(10deg)}90%,100%{transform:translateY(.32em) rotate(12deg)}}
+@keyframes sFill{to{width:100%}}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+
+/* screens */
+.overlay{overflow-y:auto;align-items:safe center}
+.home{max-width:560px;width:100%;gap:14px}
+.home .logo{font-size:clamp(48px,9vw,70px);margin-bottom:6px}
+.tagline{color:var(--muted);font-size:14px;margin:0}
+.hint{font-size:11px;color:var(--muted);margin-top:-6px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px}
+.mini>div{background:var(--night);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;font-size:12px;line-height:1.6;color:var(--muted)}
+.mini h3{margin:0 0 6px;font:800 15px var(--f-display);color:var(--text)}
+.top3{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.top3 li{display:flex;justify-content:space-between;gap:8px}
+.top3 li span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top3 b{color:var(--text)}
+.linkbtn{background:none;border:0;padding:0;margin-top:6px;color:var(--accent);font:600 12px var(--f-mono);cursor:pointer}
+.mode-desc{font-size:12px;color:var(--muted);max-width:300px;line-height:1.5;min-height:18px}
+.count{background:transparent;backdrop-filter:none;pointer-events:none}
+#countNum{font:800 clamp(90px,20vw,150px)/1 var(--f-display);color:var(--accent)}
+#countNum.pop{animation:cPop .9s both}
+@keyframes cPop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+.over{max-width:480px;width:100%;gap:12px}
+.over .results{grid-template-columns:repeat(3,1fr);width:100%}
+.over .results b{font-size:20px}
+.chartbox,.missbox{width:100%;display:flex;flex-direction:column;gap:6px;text-align:left}
+.chartbox small,.missbox small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+#wpmChart{width:100%;height:72px;display:block}
+.chart-empty{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--danger)}
+.chips span b{color:var(--muted);font-weight:400;margin-left:4px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lives.txt{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+footer a{color:var(--text)}
+@media (max-width:520px){.mini{grid-template-columns:1fr}.over .results{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){#splash .ot,.sbar i,#countNum.pop{animation:none}.sbar i{width:100%}}
 </style>
 </head>
 <body>
 
+<div id="splash" aria-hidden="true">
+  <div class="logo">w<span class="ot">o</span>rdfall</div>
+  <div class="sbar"><i></i></div>
+  <span class="scap">loading words…</span>
+</div>
 
 <div class="wrap">
   <header>
-    <h1>Word<span>fall</span></h1>
+    <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
     <div class="controls">
       <span class="best">Best <b id="best">0</b></span>
       <div class="tools">
@@ -219,20 +280,41 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     <div class="stat"><small>Level</small><b id="level">1</b></div>
     <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
     <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
-    <div class="stat"><small>Lives</small><div class="lives" id="lives"></div></div>
+    <div class="stat"><small id="livesLabel">Lives</small><div class="lives" id="lives"></div></div>
   </div>
 
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
 
-    <div class="overlay" id="startScreen">
+    <div class="overlay" id="homeScreen">
+      <div class="card home">
+        <div class="logo" role="img" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</div>
+        <p class="tagline">Type the words before they land.</p>
+        <button class="btn" id="playBtn" type="button">Play</button>
+        <span class="hint">or press <kbd>Enter</kbd></span>
+        <div class="mini">
+          <div><h3>How to play</h3>Type the first letter of any falling word to lock on, then finish it before it hits the ground. Watch for glowing words: they have powers. <kbd>Esc</kbd> pauses.</div>
+          <div><h3>Top players</h3><ol class="top3" id="top3"></ol><button class="linkbtn" id="seeBoard" type="button">See full leaderboard &rarr;</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="setupScreen" hidden>
       <div class="card">
-        <h2>Type the words before they land</h2>
-        <p>Start typing any falling word and it locks on. Finish it to clear it. Each word that hits the ground costs a life. <kbd>Backspace</kbd> drops your target, <kbd>Esc</kbd> pauses.</p>
+        <h2>Set up your run</h2>
         <div class="name-field">
           <label for="playerName">Your name</label>
           <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
           <span class="name-err" id="nameErr" role="alert"></span>
+        </div>
+        <div class="opt">
+          <label>Mode</label>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-v="classic" aria-pressed="true">Classic</button>
+            <button type="button" data-v="sprint" aria-pressed="false">Sprint</button>
+            <button type="button" data-v="zen" aria-pressed="false">Zen</button>
+          </div>
+          <span class="mode-desc" id="modeDesc"></span>
         </div>
         <div class="opt">
           <label>Words</label>
@@ -249,35 +331,46 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
             <button type="button" data-v="hard" aria-pressed="false">Hard</button>
           </div>
         </div>
-        <button class="btn" id="startBtn" type="button">Start game</button>
+        <button class="btn" id="startBtn" type="button">Start</button>
+        <button class="ghost" id="backBtn" type="button">Back</button>
       </div>
     </div>
+
+    <div class="overlay count" id="countScreen" hidden><div id="countNum" aria-live="assertive">3</div></div>
 
     <div class="overlay" id="pauseScreen" hidden>
       <div class="card">
         <h2>Paused</h2>
         <p>Your words are frozen in the sky.</p>
         <button class="btn" id="resumeBtn" type="button">Resume</button>
-        <button class="ghost" id="quitBtn" type="button">Quit to menu</button>
+        <div class="row-btns">
+          <button class="ghost" id="endBtn" type="button">End run</button>
+          <button class="ghost" id="quitBtn" type="button">Quit to home</button>
+        </div>
       </div>
     </div>
 
     <div class="overlay" id="overScreen" hidden>
-      <div class="card">
-        <h2>Game over</h2>
+      <div class="card over">
+        <h2 id="overTitle">Game over</h2>
         <span class="newbest" id="newBest" hidden>New best score</span>
         <span class="rank-note" id="rankNote" hidden></span>
         <div class="results">
           <div><small>Score</small><b id="rScore">0</b></div>
-          <div><small>Level</small><b id="rLevel">1</b></div>
           <div><small>WPM</small><b id="rWpm">0</b></div>
           <div><small>Accuracy</small><b id="rAcc">0%</b></div>
-          <div><small>Words cleared</small><b id="rWords">0</b></div>
+          <div><small>Level</small><b id="rLevel">1</b></div>
+          <div><small>Words</small><b id="rWords">0</b></div>
           <div><small>Best combo</small><b id="rCombo">0</b></div>
         </div>
-        <span class="playing-as">Playing as <b id="playingAs"></b></span>
+        <div class="chartbox"><small>WPM over time</small><canvas id="wpmChart"></canvas><span class="chart-empty" id="chartEmpty" hidden>Play a little longer to see your WPM chart.</span></div>
+        <div class="missbox" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
+        <span class="playing-as">Playing as <b id="playingAs"></b> &middot; <span id="playingMode"></span></span>
         <button class="btn" id="againBtn" type="button">Play again</button>
-        <button class="ghost" id="menuBtn" type="button">Change name or settings</button>
+        <div class="row-btns">
+          <button class="ghost" id="menuBtn" type="button">Change settings</button>
+          <button class="ghost" id="homeBtn" type="button">Home</button>
+        </div>
       </div>
     </div>
   </div>
@@ -304,7 +397,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   </section>
 
   <footer>
-    <span>Built with HTML5 Canvas, Web Audio and vanilla JavaScript. No libraries, no audio files.</span>
+    <span>HTML5 Canvas, Web Audio and vanilla JavaScript. No libraries, no audio files.</span>
     <span>Score = letters × 10 × combo multiplier</span>
   </footer>
 </div>
@@ -324,22 +417,45 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
 </script>
 <script>
 (() => {
+  const W_ = s => s.trim().split(/\s+/);
   const WORDS = {
     en: {
-      short: "sun cat run map sky box key fox jam red cup ink owl bee art fan fog hat ice joy kid lip mud nap oak pen ray toy van web zip arc bus dew elf gem hub ivy jet kit log".split(" "),
-      mid: "pixel cloud river storm light dream ocean piano tiger orbit flame quiet brave grape lemon magic night plant quest robot sugar train vivid water youth zebra amber brush chalk dance eagle frost glide honey index juice karma lunar mango noble".split(" "),
-      long: "keyboard galaxy thunder journey diamond blanket lantern rainbow pyramid quantum shuttle volcano whisper captain dolphin element fantasy gravity horizon kingdom library monster network phantom scatter tornado universe velocity wireframe prototype gradient interface component".split(" ")
+      short: W_(`sun cat run map sky box key fox jam red cup ink owl bee art fan fog hat ice joy kid lip mud nap oak pen ray toy van web zip arc bus dew elf gem hub ivy jet kit log
+        moon star leaf rain wave fish bird tree snow wind fire gold blue mint pink rock sand salt milk cake rice soup corn bell drum song kite boat ship road path door lamp desk book page word code byte chip zoom glow`),
+      mid: W_(`pixel cloud river storm light dream ocean piano tiger orbit flame quiet brave grape lemon magic night plant quest robot sugar train vivid water youth zebra amber brush chalk dance eagle frost glide honey index juice karma lunar mango noble
+        spark ember coral pearl maple cedar comet melon olive peach berry candy cocoa toast bread forest meadow canyon island valley breeze planet rocket violet silver golden castle dragon wizard knight garden butter cookie`),
+      long: W_(`keyboard galaxy thunder journey diamond blanket lantern rainbow pyramid quantum shuttle volcano whisper captain dolphin element fantasy gravity horizon kingdom library monster network phantom scatter tornado universe velocity wireframe prototype gradient interface component
+        adventure butterfly chocolate dinosaur fireworks hurricane landscape lightning marathon mountain notebook paradise skeleton spaceship starlight sunflower telescope treasure waterfall wonderland`)
     },
     tl: {
-      short: "ako ka sya tayo ulo mata ilog araw puso ibon isda bato tubig apoy usok init gabi baso bola dagat kain laro tulog suka asin bigas".split(" "),
-      mid: "bahay buwan bituin kanin sabaw ulan hangin bulaklak kalye pinto silya mesa lapis aklat guro bata kotse ilaw tindahan palengke kusina bundok bintana".split(" "),
-      long: "kaibigan paaralan simbahan magandang masarap kalabaw paruparo halimaw hapunan almusal tanghalian bahaghari kalawakan kaharian paglalakbay kompyuter telepono".split(" ")
+      short: W_(`ako ka sya tayo ulo mata ilog araw puso ibon isda bato tubig apoy usok init gabi baso bola dagat kain laro tulog suka asin bigas
+        anak ama ina lolo lola kuya ate sapa ulap baka aso pusa manok buko saba pako tala pula puti itim`),
+      mid: W_(`bahay buwan bituin kanin sabaw ulan hangin bulaklak kalye pinto silya mesa lapis aklat guro bata kotse ilaw tindahan palengke kusina bundok bintana
+        umaga hapon gulay prutas mangga saging gatas pansit lugaw lumpia adobo halaya bangka kanta sayaw tula ngiti tawa`),
+      long: W_(`kaibigan paaralan simbahan magandang masarap kalabaw paruparo halimaw hapunan almusal tanghalian bahaghari kalawakan kaharian paglalakbay kompyuter telepono
+        sinigang bibingka kalabasa sapatos tsinelas eskwelahan katawan kalikasan karagatan pagkain kasiyahan pagsusulit kuwaderno`)
     }
+  };
+  const BOSS = {
+    en: W_("extraordinary constellation thunderstorm kaleidoscope unbelievable hippopotamus encyclopedia imagination"),
+    tl: W_("pakikipagkapwa mapagkakatiwalaan pagmamahalan kapaligiran pinakamagaling nakakatuwa pagkakaisa kinabukasan")
   };
   const DIFF = {
     easy:   { speed: 0.75, spawn: 1.3, lives: 7 },
     normal: { speed: 1,    spawn: 1,   lives: 5 },
     hard:   { speed: 1.35, spawn: 0.75, lives: 3 }
+  };
+  const MODES = {
+    classic: { label: "Classic", lives: true,  timer: 0,  title: "Game over", desc: "Limited lives. Words fall faster every level." },
+    sprint:  { label: "Sprint",  lives: false, timer: 60, title: "Time's up", desc: "60 seconds, no lives. Clear as many words as you can." },
+    zen:     { label: "Zen",     lives: false, timer: 0,  title: "Session done", desc: "No lives, no timer. Practice at your own pace. Esc to end." }
+  };
+  // Special words show up from level 3. Each one does something when you clear it.
+  const SPECIAL = {
+    gold:  { tag: "x2",   color: "#f5b82e" },
+    ice:   { tag: "slow", color: "#4cc3f0" },
+    bomb:  { tag: "boom", color: "#ff5f73" },
+    heart: { tag: "+1",   color: "#ff7aa8" }
   };
 
   const $ = id => document.getElementById(id);
@@ -349,6 +465,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- theme (sun / moon switch) ----------
   const root = document.documentElement;
@@ -359,7 +476,7 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   const isDark = () => theme ? theme === "dark" : !!(mq && mq.matches);
   function readColors() {
     const s = getComputedStyle(root);
-    ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "window"]
+    ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "window", "accent-soft"]
       .forEach(k => C[k.replace("-", "_")] = s.getPropertyValue("--" + k).trim());
     dark = isDark();
   }
@@ -402,19 +519,29 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   }
   window.addEventListener("resize", resize);
 
-  // ---------- settings ----------
-  let lang = "en", diff = "normal", best = +store.get("wordfall-best") || 0;
+  // ---------- settings (remembered between visits) ----------
+  const keep = (k, ok, d) => { const v = store.get(k); return ok.includes(v) ? v : d; };
+  let lang = keep("wordfall-lang", ["en", "tl"], "en");
+  let diff = keep("wordfall-diff", ["easy", "normal", "hard"], "normal");
+  let mode = keep("wordfall-mode", ["classic", "sprint", "zen"], "classic");
+  const bestKey = m => m === "classic" ? "wordfall-best" : "wordfall-best-" + m;
+  const getBest = m => +store.get(bestKey(m)) || 0;
   let sfxOn = store.get("wordfall-sfx") !== "off", musicOn = store.get("wordfall-music") !== "off";
-  $("best").textContent = best.toLocaleString();
-  function seg(id, set) {
-    $(id).addEventListener("click", e => {
+  function showBest() { $("best").textContent = getBest(mode).toLocaleString(); $("best").parentElement.title = "Best score in " + MODES[mode].label; }
+  function seg(id, current, set) {
+    const el = $(id);
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === current));
+    el.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
       set(b.dataset.v); Sfx.tick(0);
     });
   }
-  seg("langSeg", v => lang = v);
-  seg("diffSeg", v => diff = v);
+  function showModeDesc() { $("modeDesc").textContent = MODES[mode].desc; }
+  seg("langSeg", lang, v => { lang = v; store.set("wordfall-lang", v); });
+  seg("diffSeg", diff, v => { diff = v; store.set("wordfall-diff", v); });
+  seg("modeSeg", mode, v => { mode = v; store.set("wordfall-mode", v); showModeDesc(); showBest(); });
+  showModeDesc(); showBest();
 
   // ---------- audio ----------
   let ac = null, sfxBus = null, musicBus = null, noiseBuf = null;
@@ -454,6 +581,10 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     ground() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 150, t, .32, "sine", .22, 42); noise(sfxBus, t, .18, .12, 900, "lowpass"); },
     level() { if (!this.ok()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(sfxBus, f, t + i * .07, .18, "triangle", .05)); },
     start() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 440, t, .1, "triangle", .05); tone(sfxBus, 880, t + .08, .16, "triangle", .05); },
+    count(n) { if (!this.ok()) return; tone(sfxBus, n ? 520 : 1040, ac.currentTime, n ? .12 : .25, "triangle", .06); },
+    special() { if (!this.ok()) return; const t = ac.currentTime; [880, 1175, 1568].forEach((f, i) => tone(sfxBus, f, t + i * .05, .14, "sine", .05)); },
+    boom() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 110, t, .5, "sine", .25, 35); noise(sfxBus, t, .4, .2, 1200, "lowpass"); },
+    boss() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 98, t, .35, "sawtooth", .05); tone(sfxBus, 92, t + .3, .5, "sawtooth", .05); },
     over() { if (!this.ok()) return; const t = ac.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(sfxBus, f, t + i * .14, .3, "triangle", .06)); }
   };
 
@@ -503,27 +634,44 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   syncToggles();
 
   // ---------- game state ----------
-  let S = null, state = "menu", last = 0;
+  // state: home → setup → count → play ⇄ pause → dying → over
+  let S = null, state = "home", last = 0;
   function newGame() {
-    const d = DIFF[diff];
-    S = { words: [], parts: [], target: null, score: 0, level: 1, cleared: 0, lives: d.lives, maxLives: d.lives,
-      combo: 0, bestCombo: 0, correct: 0, wrong: 0, time: 0, spawnT: .3, flash: 0, banner: 0, d };
+    const d = DIFF[diff], m = MODES[mode], lives = m.lives ? d.lives : 0;
+    S = { words: [], parts: [], pops: [], target: null, score: 0, level: 1, cleared: 0, lives, maxLives: lives,
+      combo: 0, bestCombo: 0, correct: 0, wrong: 0, time: 0, spawnT: .3, flash: 0, banner: 0, bannerText: "",
+      d, m, mode, lang, diff, timeLeft: m.timer, slowT: 0, dying: 0, countT: 0, countN: 0, boss: null, bossDue: false,
+      buckets: [0], missed: {}, end: "" };
+  }
+  const speedLevel = () => S.mode === "zen" ? Math.min(S.level, 5) : S.level;
+  function freshFrom(list) {
+    const onScreen = new Set(S.words.map(w => w.text[0]));
+    const free = list.filter(w => !onScreen.has(w[0]));
+    return pick(free.length ? free : list);
   }
   function pickWord() {
     const pool = WORDS[lang], lv = S.level, r = Math.random();
     const bucket = lv < 3 ? (r < .65 ? "short" : "mid") : lv < 6 ? (r < .3 ? "short" : r < .8 ? "mid" : "long") : (r < .15 ? "short" : r < .55 ? "mid" : "long");
-    const onScreen = new Set(S.words.map(w => w.text[0]));
-    let list = pool[bucket].filter(w => !onScreen.has(w[0]));
-    if (!list.length) list = pool[bucket];
-    return list[Math.floor(Math.random() * list.length)];
+    return freshFrom(pool[bucket]);
   }
-  function spawn() {
-    const text = pickWord();
-    ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
+  function pickSpecial() {
+    if (S.level < 3 || Math.random() > .12) return null;
+    const pool = ["gold", "gold", "ice", "bomb"];
+    if ((S.m.lives && S.lives < S.maxLives) || S.mode === "sprint") pool.push("heart", "heart");
+    return pick(pool);
+  }
+  const wordFont = size => `600 ${Math.round(18 * scale * size)}px ${MONO}`;
+  function spawn(boss) {
+    const text = boss ? freshFrom(BOSS[lang]) : pickWord();
+    const size = boss ? 1.35 : 1;
+    ctx.font = wordFont(size);
     const tw = ctx.measureText(text).width + 20;
     const x = 10 + Math.random() * Math.max(10, W - tw - 20);
-    const base = (26 + S.level * 5.5) * S.d.speed * (H / 500);
-    S.words.push({ text, x, y: -10, w: tw, typed: 0, speed: base * (.85 + Math.random() * .3), shake: 0 });
+    const base = (26 + speedLevel() * 5.5) * S.d.speed * (H / 500);
+    const w = { text, x, y: -10, w: tw, typed: 0, shake: 0, size, boss: !!boss, kind: boss ? null : pickSpecial(),
+      speed: boss ? base * .42 : base * (.85 + Math.random() * .3) };
+    S.words.push(w);
+    if (boss) S.boss = w;
   }
 
   function handleChar(c) {
@@ -537,9 +685,15 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
       t = S.target = cand[0];
     }
     if (t.text[t.typed] === c) {
-      t.typed++; S.correct++;
+      t.typed++; S.correct++; S.buckets[S.buckets.length - 1]++;
       if (t.typed === t.text.length) clearWord(t); else Sfx.tick(t.typed);
-    } else { t.shake = .25; miss(); }
+    } else { t.shake = .25; S.missed[t.text] = (S.missed[t.text] || 0) + 1; miss(); }
+    updateTyped();
+  }
+  function backspace() {
+    const t = S && S.target; if (state !== "play" || !t) return;
+    t.typed = Math.max(0, t.typed - 1);
+    if (!t.typed) S.target = null;
     updateTyped();
   }
   let errTimer = 0;
@@ -549,41 +703,76 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     const tb = $("typebar"); tb.classList.add("err"); clearTimeout(errTimer); errTimer = setTimeout(() => tb.classList.remove("err"), 220);
     updateHud();
   }
-  function clearWord(w) {
-    S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
-    S.score += w.text.length * 10 * comboMult();
-    S.cleared++;
-    if (S.cleared % 10 === 0) { S.level++; S.banner = 1.6; Sfx.level(); } else Sfx.clear();
-    ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
+  function explode(w, color) {
+    ctx.font = wordFont(w.size);
     let cx = w.x + 10;
     for (const ch of w.text) {
-      S.parts.push({ ch, x: cx, y: w.y, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 160, life: .8, rot: 0, vr: (Math.random() - .5) * 8 });
+      S.parts.push({ ch, size: w.size, x: cx, y: w.y, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 160, life: .8, rot: 0, vr: (Math.random() - .5) * 8 });
       cx += ctx.measureText(ch).width;
     }
-    for (let i = 0; i < 10; i++) S.parts.push({ dot: true, x: w.x + w.w / 2, y: w.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .5 });
+    for (let i = 0; i < 10; i++) S.parts.push({ dot: true, color, x: w.x + w.w / 2, y: w.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .5 });
+  }
+  function banner(text, t = 1.6) { S.bannerText = text; S.banner = t; }
+  function clearWord(w) {
+    S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+    let pts = w.text.length * 10 * comboMult();
+    if (w.kind === "gold") pts *= 2;
+    if (w.boss) pts *= 3;
+    S.score += pts; S.cleared++;
+    const sp = w.kind && SPECIAL[w.kind];
+    explode(w, sp ? sp.color : C.good);
+    S.pops.push({ text: "+" + pts.toLocaleString(), x: w.x + w.w / 2, y: w.y - 14, life: .9, color: sp ? sp.color : C.accent });
     S.words.splice(S.words.indexOf(w), 1);
     S.target = null;
+
+    if (w.boss) { S.boss = null; banner("Boss cleared!"); Sfx.level(); }
+    else if (w.kind === "ice") { S.slowT = 3.5; banner("Slow motion", 1.2); Sfx.special(); }
+    else if (w.kind === "bomb") {
+      for (const o of S.words) { S.score += o.text.length * 5; explode(o, SPECIAL.bomb.color); }
+      S.words.length = 0; S.boss = null; S.flash = .15;
+      banner("Boom!", 1.2); Sfx.boom();
+    } else if (w.kind === "heart") {
+      if (S.m.lives) { S.lives = Math.min(S.maxLives, S.lives + 1); banner("+1 life", 1.2); }
+      else { S.timeLeft += 5; banner("+5 seconds", 1.2); }
+      Sfx.special();
+    } else if (w.kind === "gold") { Sfx.special(); }
+
+    if (S.cleared % 10 === 0) {
+      S.level++;
+      if (S.level % 5 === 0) S.bossDue = true;
+      else { banner("Level " + S.level); }
+      if (!w.boss) Sfx.level();
+    } else if (!w.kind && !w.boss) Sfx.clear();
     updateHud();
   }
   const comboMult = () => Math.min(5, 1 + Math.floor(S.combo / 8));
 
   // ---------- input ----------
+  // Mobile keyboards send text through the hidden field; desktop keys are handled on keydown.
   field.addEventListener("input", () => { const v = field.value; field.value = ""; for (const ch of v) handleChar(ch); });
-  field.addEventListener("keydown", e => {
-    if (e.key === "Escape") { e.preventDefault(); togglePause(); }
-    else if (e.key === "Backspace" && state === "play") {
-      e.preventDefault();
-      if (S.target) { S.target.typed = 0; S.target = null; updateTyped(); }
-    } else if (e.key === "Enter" && state !== "play") {
-      e.preventDefault();
-      if (state === "menu" || state === "over") start(); else if (state === "pause") togglePause();
-    }
-  });
   document.addEventListener("keydown", e => {
-    if (document.activeElement === field) return;
-    if (e.target.closest && e.target.closest("button") && (e.key === "Enter" || e.key === " ")) return;
-    if (state === "play" && e.key.length === 1) { field.focus(); e.preventDefault(); handleChar(e.key); }
-    else if (e.key === "Escape") togglePause();
+    const inName = e.target === nameInput;
+    const onBtn = e.target.closest && e.target.closest("button");
+    if (e.key === "Escape") {
+      if (state === "play" || state === "pause") { e.preventDefault(); togglePause(); }
+      return;
+    }
+    if (inName) return;
+    if (e.key === "Enter") {
+      if (onBtn) return;
+      e.preventDefault();
+      if (state === "home") goSetup();
+      else if (state === "setup" || state === "over") start();
+      else if (state === "pause") togglePause();
+      return;
+    }
+    if (state !== "play") return;
+    if (e.key === "Backspace") { e.preventDefault(); backspace(); return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (document.activeElement !== field) field.focus();
+      handleChar(e.key);
+    }
   });
   stage.addEventListener("pointerdown", () => { if (state === "play") field.focus(); });
 
@@ -593,78 +782,172 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
       const t = S.target;
       el.innerHTML = `<span class="done">${t.text.slice(0, t.typed)}</span><span class="rest">${t.text.slice(t.typed)}</span>`;
     } else if (state === "play") el.innerHTML = `<span class="hint">Type the first letter of any word</span>`;
-    else el.innerHTML = `<span class="hint">Click here or just start typing</span>`;
+    else if (state === "count") el.innerHTML = `<span class="hint">Get ready…</span>`;
+    else el.innerHTML = `<span class="hint">Press Enter to play</span>`;
   }
   const wpm = () => S.time > 3 ? Math.round((S.correct / 5) / (S.time / 60)) : 0;
   const acc = () => { const t = S.correct + S.wrong; return t ? Math.round(S.correct / t * 100) : 100; };
+  function updateLives() {
+    const el = $("lives"), lbl = $("livesLabel");
+    if (S.m.timer) {
+      const s = Math.ceil(S.timeLeft);
+      lbl.textContent = "Time"; el.className = "lives txt";
+      el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    } else if (!S.m.lives) {
+      lbl.textContent = "Lives"; el.className = "lives txt"; el.textContent = "∞";
+    } else {
+      lbl.textContent = "Lives"; el.className = "lives";
+      el.innerHTML = Array.from({ length: S.maxLives }, (_, i) => `<i class="${i < S.lives ? "" : "off"}"></i>`).join("");
+    }
+  }
   function updateHud() {
     $("score").textContent = S.score.toLocaleString();
     $("level").textContent = S.level;
     $("wpm").textContent = wpm();
     $("acc").textContent = acc() + "%";
     $("combo").textContent = "x" + comboMult() + (S.combo ? ` · ${S.combo}` : "");
-    $("lives").innerHTML = Array.from({ length: S.maxLives }, (_, i) => `<i class="${i < S.lives ? "" : "off"}"></i>`).join("");
+    updateLives();
   }
 
   // ---------- flow ----------
-  function show(id) { ["startScreen", "pauseScreen", "overScreen"].forEach(s => $(s).hidden = s !== id); }
+  const SCREENS = ["homeScreen", "setupScreen", "countScreen", "pauseScreen", "overScreen"];
+  function show(id) { SCREENS.forEach(s => $(s).hidden = s !== id); }
   function setPauseIcon() {
     const b = $("pauseBtn"), p = state === "pause";
     b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
   }
+  function goHome() {
+    state = "home"; show("homeScreen"); Music.stop(); demo(); setPauseIcon(); updateTyped(); renderTop3();
+    setTimeout(() => $("playBtn").focus(), 30);
+  }
+  function goSetup() {
+    state = "setup"; show("setupScreen"); Music.stop(); setPauseIcon(); updateTyped();
+    if (!S || S.words.length === 0) demo();
+    setTimeout(() => (nameInput.value ? $("startBtn") : nameInput).focus(), 30);
+  }
   function start() {
-    if (!checkName()) { if (state !== "menu") { state = "menu"; show("startScreen"); setPauseIcon(); } $("playerName").focus(); return; }
+    if (!checkName()) { if (state !== "setup") goSetup(); nameInput.focus(); return; }
     $("playingAs").textContent = playerName;
-    newGame(); state = "play"; show(null); setPauseIcon();
-    updateHud(); updateTyped(); field.focus();
-    Sfx.start(); Music.start();
+    newGame(); state = "count"; S.countT = 3; S.countN = 0;
+    show("countScreen"); setPauseIcon(); updateHud(); updateTyped(); field.focus();
+    audio();
+  }
+  function setCount(n) {
+    const el = $("countNum");
+    el.textContent = n || "Go!";
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    Sfx.count(n);
   }
   function togglePause() {
     if (state === "play") { state = "pause"; show("pauseScreen"); Music.stop(); }
     else if (state === "pause") { state = "play"; show(null); last = performance.now(); field.focus(); Music.start(); }
     setPauseIcon();
   }
-  function gameOver() {
+  function startDying(reason) {
+    S.end = reason || MODES[S.mode].title;
+    state = "dying"; S.dying = 1.3; S.target = null; S.flash = .5;
+    Music.stop(); Sfx.over(); updateTyped(); setPauseIcon();
+  }
+  function showResults() {
     state = "over"; show("overScreen"); Music.stop(); setPauseIcon();
-    const isBest = S.score > best;
-    if (isBest) { best = S.score; store.set("wordfall-best", best); $("best").textContent = best.toLocaleString(); }
+    const best = getBest(S.mode), isBest = S.score > best;
+    if (isBest) { store.set(bestKey(S.mode), S.score); showBest(); }
+    $("overTitle").textContent = S.end || MODES[S.mode].title;
     $("newBest").hidden = !isBest || S.score === 0;
     $("rScore").textContent = S.score.toLocaleString(); $("rLevel").textContent = S.level;
     $("rWpm").textContent = wpm(); $("rAcc").textContent = acc() + "%";
     $("rWords").textContent = S.cleared; $("rCombo").textContent = S.bestCombo;
+    $("playingMode").textContent = `${MODES[S.mode].label} · ${DIFF_LABEL[S.diff]} · ${LANG_LABEL[S.lang]}`;
+    const missed = Object.entries(S.missed).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    $("missBox").hidden = !missed.length;
+    $("missChips").innerHTML = "";
+    missed.forEach(([w, n]) => { const s = document.createElement("span"); s.textContent = w; if (n > 1) { const b = document.createElement("b"); b.textContent = "×" + n; s.appendChild(b); } $("missChips").appendChild(s); });
     updateTyped();
-    submitScore({ name: playerName, score: S.score, wpm: wpm(), acc: acc(), level: S.level, lang, diff });
-    Sfx.over();
+    requestAnimationFrame(drawChart);
+    submitScore({ name: playerName, score: S.score, wpm: wpm(), acc: acc(), level: S.level, lang: S.lang, diff: S.diff, mode: S.mode });
     setTimeout(() => $("againBtn").focus(), 50);
   }
+  // WPM per 5-second slice, drawn as a small area chart on the results card.
+  function drawChart() {
+    const c = $("wpmChart"), g = c.getContext("2d");
+    let pts = S.buckets.map(n => n * 2.4);
+    if (S.time % 5 < 2 && pts.length > 1) pts = pts.slice(0, -1);
+    const enough = pts.length >= 2;
+    c.hidden = !enough; $("chartEmpty").hidden = enough;
+    if (!enough) return;
+    const w = c.clientWidth, h = c.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = w * r; c.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+    const max = Math.max(20, ...pts) * 1.15, pad = 4;
+    const X = i => pad + i * (w - pad * 2) / (pts.length - 1), Y = v => h - 14 - v / max * (h - 22);
+    g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+    g.lineTo(X(pts.length - 1), h - 14); g.lineTo(X(0), h - 14); g.closePath();
+    g.fillStyle = rgba(C.accent, .18); g.fill();
+    g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+    g.strokeStyle = C.accent; g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
+    g.fillStyle = C.line; g.fillRect(0, h - 14, w, 1);
+    const top = pts.indexOf(Math.max(...pts));
+    g.fillStyle = C.accent; g.beginPath(); g.arc(X(top), Y(pts[top]), 3.5, 0, 7); g.fill();
+    g.font = `600 11px ${MONO}`; g.fillStyle = C.muted; g.textBaseline = "alphabetic";
+    g.textAlign = "left"; g.fillText("0s", 0, h - 2);
+    g.textAlign = "right"; g.fillText(Math.round(S.time) + "s", w, h - 2);
+    g.textAlign = top > pts.length / 2 ? "right" : "left";
+    g.fillStyle = C.text; g.fillText("peak " + Math.round(pts[top]), X(top) + (top > pts.length / 2 ? -8 : 8), Math.max(12, Y(pts[top]) + 4));
+  }
+
+  $("playBtn").onclick = goSetup;
+  $("backBtn").onclick = goHome;
   $("startBtn").onclick = start;
   $("againBtn").onclick = start;
   $("resumeBtn").onclick = togglePause;
   $("pauseBtn").onclick = togglePause;
-  $("menuBtn").onclick = $("quitBtn").onclick = () => { state = "menu"; show("startScreen"); Music.stop(); setPauseIcon(); updateTyped(); setTimeout(() => $("playerName").focus(), 30); };
+  $("endBtn").onclick = () => { if (state === "pause") { show(null); startDying("Run ended"); S.dying = .01; } };
+  $("menuBtn").onclick = goSetup;
+  $("quitBtn").onclick = $("homeBtn").onclick = goHome;
+  $("seeBoard").onclick = () => document.querySelector(".board").scrollIntoView({ behavior: "smooth", block: "start" });
   document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
 
   // ---------- loop ----------
-  function update(dt) {
-    S.time += dt;
-    S.spawnT -= dt;
-    if (S.spawnT <= 0) {
-      spawn();
-      S.spawnT = Math.max(.55, 2.3 - S.level * .14) * S.d.spawn * (.8 + Math.random() * .4);
+  function update(rdt) {
+    let dt = rdt;
+    if (state === "dying") {
+      S.dying -= rdt; dt = rdt * .2;
+      if (S.dying <= 0) return showResults();
+    } else {
+      S.time += dt;
+      const bi = Math.floor(S.time / 5); while (S.buckets.length <= bi) S.buckets.push(0);
+      if (S.m.timer) {
+        const before = Math.ceil(S.timeLeft);
+        S.timeLeft -= dt;
+        if (Math.ceil(S.timeLeft) !== before) updateLives();
+        if (S.timeLeft <= 0) { S.timeLeft = 0; updateLives(); return startDying(); }
+      }
+      if (S.bossDue && !S.boss) { S.bossDue = false; spawn(true); banner("Boss word!", 1.8); Sfx.boss(); }
+      S.spawnT -= dt;
+      if (S.spawnT <= 0) {
+        spawn();
+        S.spawnT = Math.max(.55, 2.3 - speedLevel() * .14) * S.d.spawn * (.8 + Math.random() * .4) * (S.boss ? 1.7 : 1);
+      }
     }
+    S.slowT = Math.max(0, S.slowT - dt);
+    const slow = S.slowT > 0 ? .35 : 1;
     const ground = H - 34;
     for (let i = S.words.length - 1; i >= 0; i--) {
       const w = S.words[i];
-      w.y += w.speed * (w === S.target ? .9 : 1) * dt;
+      w.y += w.speed * slow * (w === S.target ? .9 : 1) * dt;
       w.shake = Math.max(0, w.shake - dt);
-      if (w.y > ground) {
+      if (w.y > ground && state === "play") {
         S.words.splice(i, 1);
         if (S.target === w) S.target = null;
-        S.lives--; S.combo = 0; S.flash = .35;
+        if (S.boss === w) S.boss = null;
+        S.missed[w.text] = (S.missed[w.text] || 0) + 1;
+        S.combo = 0; S.flash = .35;
         stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
         Sfx.ground();
+        if (S.m.lives) {
+          S.lives = Math.max(0, S.lives - (w.boss ? 2 : 1));
+          if (S.lives <= 0) { updateHud(); return startDying(); }
+        }
         updateHud(); updateTyped();
-        if (S.lives <= 0) return gameOver();
       }
     }
     for (let i = S.parts.length - 1; i >= 0; i--) {
@@ -673,7 +956,11 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
       if (p.rot !== undefined) p.rot += p.vr * dt;
       if (p.life <= 0) S.parts.splice(i, 1);
     }
-    S.flash = Math.max(0, S.flash - dt);
+    for (let i = S.pops.length - 1; i >= 0; i--) {
+      const p = S.pops[i]; p.y -= 38 * dt; p.life -= dt;
+      if (p.life <= 0) S.pops.splice(i, 1);
+    }
+    S.flash = Math.max(0, S.flash - rdt);
     S.banner = Math.max(0, S.banner - dt);
     if (Math.floor(S.time * 2) !== Math.floor((S.time - dt) * 2)) $("wpm").textContent = wpm();
   }
@@ -701,19 +988,17 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
         ctx.fillStyle = rgba(C.text, .25 + .35 * Math.sin(t * 1.5 + s.t));
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
       }
-      // moon
       const mx = W - 70, my = 64;
       ctx.fillStyle = "rgba(243,238,221,.07)"; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill();
       ctx.fillStyle = "#f3eedd"; ctx.beginPath(); ctx.arc(mx, my, 22, 0, 7); ctx.fill();
       ctx.fillStyle = C.sky_top; ctx.beginPath(); ctx.arc(mx + 9, my - 6, 19, 0, 7); ctx.fill();
     } else {
-      // sun
       const sx = W - 76, sy = 70;
       ctx.fillStyle = "rgba(255,226,150,.45)"; ctx.beginPath(); ctx.arc(sx, sy, 50 + Math.sin(t * 1.2) * 3, 0, 7); ctx.fill();
       ctx.fillStyle = "#ffc24b"; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.85)";
       for (const c of clouds) {
-        if (state === "play" || state === "menu") c.x += c.v * (dt || 0);
+        if (state !== "pause" && state !== "over") c.x += c.v * (dt || 0);
         if (c.x - 80 > W) c.x = -80;
         cloud(c.x, c.y, c.s);
       }
@@ -732,20 +1017,22 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     }
 
     if (!S) return;
-    const fs = Math.round(18 * scale);
-    ctx.font = `600 ${fs}px ${MONO}`;
+    if (S.slowT > 0) { ctx.fillStyle = rgba(SPECIAL.ice.color, Math.min(.12, S.slowT * .05)); ctx.fillRect(0, 0, W, H); }
     ctx.textBaseline = "middle";
     for (const w of S.words) {
-      const isT = w === S.target;
+      const fs = Math.round(18 * scale * w.size);
+      ctx.font = wordFont(w.size);
+      const isT = w === S.target, sp = w.kind && SPECIAL[w.kind];
       const danger = Math.max(0, (w.y - (ground - 140)) / 140);
       const sx = w.shake ? Math.sin(w.shake * 80) * 3 : 0;
       const x = w.x + sx, y = w.y, h = fs + 14;
-      ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(C.text, .06);
+      ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(sp ? sp.color : C.text, sp ? .25 : .06);
       ctx.fillRect(x + w.w / 2 - 1, y - h / 2 - 40, 2, 40);
-      ctx.fillStyle = isT ? mix(C.night, C.text, .07) : rgba(C.night, .92);
-      ctx.strokeStyle = isT ? C.accent : danger > .3 ? C.danger : C.line;
-      ctx.lineWidth = isT ? 2 : 1;
-      roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isT ? mix(C.night, C.text, .07) : sp ? mix(C.night, sp.color, dark ? .2 : .14) : w.boss ? mix(C.night, C.danger, dark ? .16 : .08) : rgba(C.night, .92);
+      ctx.strokeStyle = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : danger > .3 ? C.danger : C.line;
+      ctx.lineWidth = isT || w.boss ? 2 : sp ? 1.5 : 1;
+      if (sp && !isT) { ctx.shadowColor = sp.color; ctx.shadowBlur = 10 + Math.sin(t * 6) * 4; }
+      roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
       let cx = x + 10;
       for (let i = 0; i < w.text.length; i++) {
         const ch = w.text[i];
@@ -753,18 +1040,30 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
         ctx.fillText(ch, cx, y + 1);
         cx += ctx.measureText(ch).width;
       }
+      if (sp || w.boss) {
+        const tag = w.boss ? "boss" : sp.tag, col = w.boss ? C.danger : sp.color;
+        ctx.font = `700 ${Math.round(10 * scale)}px ${MONO}`;
+        const pw = ctx.measureText(tag).width + 10, ph = Math.round(14 * scale);
+        const px = x + w.w - pw - 6, py = y - h / 2 - ph / 2;
+        ctx.fillStyle = col; roundRect(px, py, pw, ph, ph / 2); ctx.fill();
+        ctx.fillStyle = w.boss || w.kind === "bomb" ? "#ffffff" : "#10162e";
+        ctx.fillText(tag, px + 5, py + ph / 2 + 1);
+      }
     }
     for (const p of S.parts) {
       ctx.globalAlpha = Math.max(0, p.life / .8);
-      if (p.dot) { ctx.fillStyle = C.good; ctx.fillRect(p.x, p.y, 3, 3); }
-      else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = C.accent; ctx.fillText(p.ch, 0, 0); ctx.restore(); }
+      if (p.dot) { ctx.fillStyle = p.color || C.good; ctx.fillRect(p.x, p.y, 3, 3); }
+      else { ctx.font = wordFont(p.size || 1); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = C.accent; ctx.fillText(p.ch, 0, 0); ctx.restore(); }
     }
-    ctx.globalAlpha = 1;
-    if (S.flash > 0) { ctx.fillStyle = rgba(C.danger, S.flash * .4); ctx.fillRect(0, 0, W, H); }
-    if (S.banner > 0) {
+    ctx.font = `700 ${Math.round(14 * scale)}px ${MONO}`; ctx.textAlign = "center";
+    for (const p of S.pops) { ctx.globalAlpha = Math.max(0, p.life / .9); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); }
+    ctx.textAlign = "left"; ctx.globalAlpha = 1;
+    if (S.flash > 0) { ctx.fillStyle = rgba(C.danger, Math.min(.35, S.flash * .4)); ctx.fillRect(0, 0, W, H); }
+    if (state === "dying") { ctx.fillStyle = rgba(C.ink, Math.min(.45, (1.3 - S.dying) * .4)); ctx.fillRect(0, 0, W, H); }
+    if (S.banner > 0 && S.bannerText) {
       ctx.font = `800 ${Math.round(36 * scale)}px "Bricolage Grotesque", system-ui, sans-serif`;
-      ctx.textAlign = "center"; ctx.fillStyle = rgba(C.accent, Math.min(1, S.banner) * .55);
-      ctx.fillText("Level " + S.level, W / 2, H * .42); ctx.textAlign = "left";
+      ctx.textAlign = "center"; ctx.fillStyle = rgba(C.accent, Math.min(1, S.banner) * .6);
+      ctx.fillText(S.bannerText, W / 2, H * .42); ctx.textAlign = "left";
     }
   }
 
@@ -836,15 +1135,30 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     h.innerHTML = `<span>#</span><span>${label}</span><span class="sc">Score</span><span class="mt">WPM</span><span class="mt">Acc</span>`;
     return h;
   }
-  const tagFor = r => `${DIFF_LABEL[r.diff] || ""} · ${LANG_LABEL[r.lang] || ""} · Lv ${r.level || 1}`;
+  const tagFor = r => `${(MODES[r.mode] || MODES.classic).label} · ${DIFF_LABEL[r.diff] || ""} · ${LANG_LABEL[r.lang] || ""} · Lv ${r.level || 1}`;
+
+  // Home screen card: top 3 Classic scores, global when connected, otherwise this device.
+  function renderTop3() {
+    const ol = $("top3"); ol.innerHTML = "";
+    const live = globalState === "live";
+    const rows = (live ? globalRows : loadRuns().filter(r => (r.mode || "classic") === "classic")).slice(0, 3);
+    if (!rows.length) { const li = document.createElement("li"); li.textContent = live ? "No scores yet. Take the top spot." : "No games yet. Your best runs show up here."; ol.appendChild(li); return; }
+    rows.forEach((r, i) => {
+      const li = document.createElement("li");
+      const a = document.createElement("span"); a.textContent = `${i + 1} · ${r.name || "You"}`;
+      const b = document.createElement("b"); b.textContent = (r.score || 0).toLocaleString();
+      li.append(a, b); ol.appendChild(li);
+    });
+  }
 
   function renderBoard() {
     boardList.innerHTML = "";
+    if (state === "home") renderTop3();
     if (view === "all") {
       if (globalState === "off") { boardStatus.textContent = "The global leaderboard isn't connected yet. Your scores are in the You tab."; boardList.innerHTML = `<li class="empty">Connect Firebase to share scores with everyone who plays.</li>`; return; }
       if (globalState === "error") { boardStatus.textContent = "Couldn't reach the leaderboard. Check your connection and refresh."; return; }
       if (globalState === "loading") { boardStatus.textContent = "Loading scores…"; return; }
-      boardStatus.textContent = "Live · top 10 players";
+      boardStatus.textContent = "Live · top 10 players · Classic mode";
       if (!globalRows.length) { boardList.innerHTML = `<li class="empty">No scores yet. Play a round and take the top spot.</li>`; return; }
       boardList.appendChild(header("Player"));
       const me = playerName.toLowerCase();
@@ -871,21 +1185,21 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
     const note = $("rankNote");
     note.hidden = true;
     if (st.score <= 0) return;
-    // this browser
+    // this browser (every mode)
     const entry = { ...st, at: Date.now() };
     const runs = loadRuns().concat(entry).sort((x, y) => y.score - x.score).slice(0, 10);
     store.set("wordfall-runs", JSON.stringify(runs));
     lastPostedAt = entry.at;
-    // everyone
-    if (fdb) {
+    // everyone (Classic only, so scores are comparable)
+    if (fdb && st.mode === "classic") {
+      note.textContent = "Saving to the leaderboard…"; note.hidden = false;
       fdb.collection("scores").add({
         name: st.name, score: Math.round(st.score), wpm: Math.round(st.wpm), acc: Math.round(st.acc),
-        level: Math.round(st.level), lang: st.lang, diff: st.diff, at: firebase.firestore.FieldValue.serverTimestamp()
+        level: Math.round(st.level), lang: st.lang, diff: st.diff, mode: "classic", at: firebase.firestore.FieldValue.serverTimestamp()
       }).then(() => {
         const better = (globalRows || []).filter(r => String(r.name).toLowerCase() !== st.name.toLowerCase() && r.score > st.score).length;
-        note.textContent = better < 10 ? `Posted to the leaderboard · rank #${better + 1}` : "Posted to the leaderboard";
-        note.hidden = false;
-      }).catch(() => { note.textContent = "Couldn't post to the leaderboard. Your score is saved on this device."; note.hidden = false; });
+        note.textContent = better < 10 ? `Saved to the leaderboard · rank #${better + 1}` : "Saved to the leaderboard";
+      }).catch(() => { note.textContent = "Couldn't post to the leaderboard. Your score is saved on this device."; });
     } else {
       const rank = runs.indexOf(entry);
       if (rank >= 0) { note.textContent = `#${rank + 1} in your top scores`; note.hidden = false; }
@@ -894,12 +1208,12 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
   }
   initFirebase();
 
-  // demo words drifting behind the menu so the first frame shows the game
+  // demo words drifting behind the menus so the first frame shows the game
   function demo() {
     newGame(); resize();
-    ["pixel", "keyboard", "orbit", "lantern", "sky"].forEach((tx, i) => {
-      ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
-      S.words.push({ text: tx, x: 30 + (i * (W - 140) / 4), y: 60 + ((i * 97) % (H * .55)), w: ctx.measureText(tx).width + 20, typed: i === 1 ? 3 : 0, speed: 12 + i * 3, shake: 0 });
+    [["pixel"], ["keyboard"], ["orbit", "gold"], ["bituin"], ["sky"]].forEach(([tx, kind], i) => {
+      ctx.font = wordFont(1);
+      S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: 30 + (i * (W - 140) / 4), y: 60 + ((i * 97) % (H * .55)), w: ctx.measureText(tx).width + 20, typed: i === 1 ? 3 : 0, speed: 12 + i * 3, shake: 0 });
     });
     S.target = S.words[1];
     updateHud();
@@ -907,14 +1221,31 @@ footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-co
 
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-    if (state === "play") update(dt);
-    else if (state === "menu" && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - 60) w.y = -10; }
+    if (state === "play" || state === "dying") update(dt);
+    else if (state === "count") {
+      S.countT -= dt;
+      const n = Math.max(0, Math.ceil(S.countT));
+      if (n !== S.countN) { S.countN = n; setCount(n); }
+      if (S.countT <= -0.35) { state = "play"; show(null); updateTyped(); setPauseIcon(); Sfx.start(); Music.start(); field.focus(); }
+    }
+    else if ((state === "home" || state === "setup") && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - 60) w.y = -10; }
     draw(now, state === "pause" || state === "over" ? 0 : dt);
     requestAnimationFrame(frame);
   }
-  demo();
-  if (!playerName) setTimeout(() => nameInput.focus(), 100);
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(resize);
+
+  // ---------- splash: shown until fonts are ready (at least 0.7s, at most ~2s) ----------
+  const splashStart = performance.now();
+  function hideSplash() {
+    const sp = $("splash"); if (!sp || sp.classList.contains("out")) return;
+    setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 450); }, Math.max(0, 1100 - (performance.now() - splashStart)));
+  }
+
+  // ?debug in the URL exposes game state for testing in the console.
+  if (/[?&]debug\b/.test(location.search)) window.__wf = { get S() { return S; }, get state() { return state; }, type: s => { for (const c of s) handleChar(c); } };
+
+  demo(); renderTop3(); updateTyped();
+  Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 2000))])
+    .then(() => { resize(); demo(); hideSplash(); setTimeout(() => $("playBtn").focus(), 50); });
   requestAnimationFrame(frame);
 })();
 </script>
