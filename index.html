@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Wordfall: a falling-words typing game with levels, combos, WPM stats, light and dark mode, and synthesized music.">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Wordfall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: one centered console column — header, HUD strip, sky stage, input bar, leaderboard.
+   Light = daytime sky with an orange sun accent. Dark = night sky with an amber lantern accent. */
+:root{
+  --ink:#eef3fb;
+  --night:#ffffff;
+  --panel:#e7eef9;
+  --line:#d2dcec;
+  --text:#172036;
+  --muted:#5f6b88;
+  --accent:#e57a12;
+  --accent-ink:#ffffff;
+  --accent-soft:#e57a121f;
+  --danger:#d7263d;
+  --good:#138a5a;
+  --sky-top:#bcdcff;
+  --sky-bottom:#fff4e2;
+  --city:#a9bcda;
+  --window:#ffffff;
+  --overlay:#f6f9fee8;
+  --stripe:#17203608;
+  --shadow:0 1px 2px #1720360f, 0 6px 20px #1720360d;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
+    --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
+    --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1d2759; --window:#ffb547; --overlay:#0b1129e0; --stripe:#ffffff07;
+    --shadow:0 1px 2px #0006, 0 8px 24px #0004;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
+  --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
+  --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1d2759; --window:#ffb547; --overlay:#0b1129e0; --stripe:#ffffff07;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0004;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  background:var(--ink);
+  color:var(--text);
+  font-family:var(--f-mono);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:20px 28px;
+  box-sizing:border-box;
+  transition:background-color .3s,color .3s;
+}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,6vw,40px);margin:0;letter-spacing:-.02em;line-height:1}
+h1 span{color:var(--accent)}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.best{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;padding:0 4px}
+.best b{color:var(--text);font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:0}
+.tools{display:flex;gap:4px;background:var(--night);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:var(--shadow)}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--text);cursor:pointer;transition:background-color .15s,color .15s}
+.ibtn:hover{background:var(--panel)}
+.ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn .slash{display:none;stroke:var(--danger)}
+.ibtn[aria-pressed="false"]{color:var(--muted)}
+.ibtn[aria-pressed="false"] .slash{display:inline}
+.ibtn .i-play{display:none}
+.ibtn.paused .i-pause{display:none}
+.ibtn.paused .i-play{display:inline}
+
+/* sun / moon switch */
+.theme-switch{position:relative;width:64px;height:34px;flex:none;border-radius:999px;border:1px solid var(--line);background:var(--night);box-shadow:var(--shadow);cursor:pointer;padding:0;transition:background-color .3s}
+.theme-switch .track-ic{position:absolute;top:50%;width:14px;height:14px;transform:translateY(-50%);color:var(--muted)}
+.theme-switch .track-ic.sun{left:10px}
+.theme-switch .track-ic.moon{right:10px}
+.theme-switch .knob{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;transition:transform .3s cubic-bezier(.5,1.6,.4,1);box-shadow:0 2px 6px #0003}
+.theme-switch[aria-checked="true"] .knob{transform:translateX(30px)}
+.theme-switch svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme-switch .knob .moon,.theme-switch[aria-checked="true"] .knob .sun{display:none}
+.theme-switch[aria-checked="true"] .knob .moon{display:inline}
+
+.ibtn:focus-visible,.theme-switch:focus-visible,.btn:focus-visible,.ghost:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.stat{background:var(--night);padding:10px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:700}
+.lives{display:flex;gap:5px;align-items:center;height:28px;flex-wrap:wrap}
+.lives i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.lives i.off{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+
+/* stage */
+.stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);height:min(60vh,540px);min-height:340px;background:var(--night);box-shadow:var(--shadow)}
+canvas{display:block;width:100%;height:100%}
+.stage.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--overlay);backdrop-filter:blur(4px);text-align:center}
+.card{max-width:420px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.card h2{font-family:var(--f-display);font-size:clamp(26px,5vw,34px);margin:0;font-weight:800;text-wrap:balance}
+.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.card kbd{background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--text);font-family:var(--f-mono);font-size:12px}
+.opt{display:flex;flex-direction:column;gap:6px;align-items:center}
+.opt label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{background:none;border:0;color:var(--muted);font:600 13px var(--f-mono);padding:7px 14px;border-radius:7px;cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--night);color:var(--text);box-shadow:0 1px 3px #0002, inset 0 -2px 0 var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;font:800 16px var(--f-display);padding:12px 32px;border-radius:12px;cursor:pointer;box-shadow:0 4px 14px var(--accent-soft);transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.ghost{background:none;border:1px solid var(--line);color:var(--text);font:600 12px var(--f-mono);padding:8px 14px;border-radius:8px;cursor:pointer}
+.ghost:hover{border-color:var(--accent)}
+.results{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 28px;text-align:left}
+.results div{display:flex;flex-direction:column}
+.results small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em}
+.results b{font-size:22px;font-variant-numeric:tabular-nums}
+.newbest{color:var(--good);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.rank-note{color:var(--accent);font-size:13px;font-weight:600}
+
+/* type bar */
+.typebar{display:flex;align-items:center;gap:12px;background:var(--night);border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);transition:border-color .15s}
+.typebar:focus-within{border-color:var(--accent)}
+.typebar.err{border-color:var(--danger)}
+.prompt{color:var(--accent);font-weight:700}
+#typed{flex:1;min-width:0;font:600 18px var(--f-mono);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#typed .done{color:var(--accent)}
+#typed .rest{color:var(--muted)}
+#typed .hint{color:var(--muted);font-weight:400;font-size:14px}
+#field{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.combo{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.combo b{color:var(--good)}
+
+/* leaderboard */
+.board{background:var(--night);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.board-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.board h2{font-family:var(--f-display);font-weight:800;font-size:22px;margin:0}
+.board-status{font-size:11px;color:var(--muted)}
+.name-field{display:flex;flex-direction:column;gap:6px;align-items:center;width:100%;max-width:280px}
+.name-field label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.name-field input{width:100%;box-sizing:border-box;background:var(--night);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--text);font:600 16px var(--f-mono);text-align:center;outline:none;transition:border-color .15s}
+.name-field input:focus{border-color:var(--accent)}
+.name-field input[aria-invalid="true"]{border-color:var(--danger)}
+.name-err{font-size:12px;color:var(--danger);min-height:16px}
+.playing-as{font-size:12px;color:var(--muted)}
+.playing-as b{color:var(--text)}
+.seg.small button{padding:5px 12px;font-size:12px}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) 70px 54px 54px;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-variant-numeric:tabular-nums}
+.row:nth-child(even){background:var(--stripe)}
+.row.me{background:var(--accent-soft);outline:1px solid var(--accent)}
+.row .rk{color:var(--muted);font-weight:700}
+.row.top .rk{color:var(--accent)}
+.row img{width:24px;height:24px;border-radius:50%;display:block}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.row .nm small{color:var(--muted);font-weight:400;margin-left:6px;font-size:11px}
+.row .sc{text-align:right;font-weight:700}
+.row .mt{text-align:right;color:var(--muted);font-size:12px}
+.row.headrow{background:none;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;padding-block:0}
+.empty{color:var(--muted);font-size:13px;padding:14px 4px;line-height:1.6}
+
+footer{font-size:11px;color:var(--muted);line-height:1.6;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:520px){
+  .hud{grid-template-columns:repeat(3,1fr)}
+  .stat.opt-hide{display:none}
+  .stat b{font-size:17px}
+  .row{grid-template-columns:26px minmax(0,1fr) 64px}
+  .row .mt{display:none}
+}
+@media (prefers-reduced-motion:reduce){.stage.shake{animation:none}body,.theme-switch .knob{transition:none}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Word<span>fall</span></h1>
+    <div class="controls">
+      <span class="best">Best <b id="best">0</b></span>
+      <div class="tools">
+        <button class="ibtn" id="musicBtn" type="button" aria-pressed="true" aria-label="Background music" title="Background music">
+          <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+        </button>
+        <button class="ibtn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+        </button>
+        <button class="ibtn" id="pauseBtn" type="button" aria-label="Pause" title="Pause">
+          <svg viewBox="0 0 24 24"><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path class="i-play" d="M7 4v16l13-8z"/></svg>
+        </button>
+      </div>
+      <button class="theme-switch" id="themeBtn" type="button" role="switch" aria-checked="false" aria-label="Dark mode" title="Light / dark mode">
+        <svg class="track-ic sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="track-ic moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span class="knob">
+          <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <div class="hud" aria-live="polite">
+    <div class="stat"><small>Score</small><b id="score">0</b></div>
+    <div class="stat"><small>Level</small><b id="level">1</b></div>
+    <div class="stat opt-hide"><small>WPM</small><b id="wpm">0</b></div>
+    <div class="stat opt-hide"><small>Accuracy</small><b id="acc">100%</b></div>
+    <div class="stat"><small>Lives</small><div class="lives" id="lives"></div></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+
+    <div class="overlay" id="startScreen">
+      <div class="card">
+        <h2>Type the words before they land</h2>
+        <p>Start typing any falling word and it locks on. Finish it to clear it. Each word that hits the ground costs a life. <kbd>Backspace</kbd> drops your target, <kbd>Esc</kbd> pauses.</p>
+        <div class="name-field">
+          <label for="playerName">Your name</label>
+          <input id="playerName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Juan" aria-describedby="nameErr">
+          <span class="name-err" id="nameErr" role="alert"></span>
+        </div>
+        <div class="opt">
+          <label>Words</label>
+          <div class="seg" id="langSeg">
+            <button type="button" data-v="en" aria-pressed="true">English</button>
+            <button type="button" data-v="tl" aria-pressed="false">Tagalog</button>
+          </div>
+        </div>
+        <div class="opt">
+          <label>Difficulty</label>
+          <div class="seg" id="diffSeg">
+            <button type="button" data-v="easy" aria-pressed="false">Easy</button>
+            <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-v="hard" aria-pressed="false">Hard</button>
+          </div>
+        </div>
+        <button class="btn" id="startBtn" type="button">Start game</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseScreen" hidden>
+      <div class="card">
+        <h2>Paused</h2>
+        <p>Your words are frozen in the sky.</p>
+        <button class="btn" id="resumeBtn" type="button">Resume</button>
+        <button class="ghost" id="quitBtn" type="button">Quit to menu</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overScreen" hidden>
+      <div class="card">
+        <h2>Game over</h2>
+        <span class="newbest" id="newBest" hidden>New best score</span>
+        <span class="rank-note" id="rankNote" hidden></span>
+        <div class="results">
+          <div><small>Score</small><b id="rScore">0</b></div>
+          <div><small>Level</small><b id="rLevel">1</b></div>
+          <div><small>WPM</small><b id="rWpm">0</b></div>
+          <div><small>Accuracy</small><b id="rAcc">0%</b></div>
+          <div><small>Words cleared</small><b id="rWords">0</b></div>
+          <div><small>Best combo</small><b id="rCombo">0</b></div>
+        </div>
+        <span class="playing-as">Playing as <b id="playingAs"></b></span>
+        <button class="btn" id="againBtn" type="button">Play again</button>
+        <button class="ghost" id="menuBtn" type="button">Change name or settings</button>
+      </div>
+    </div>
+  </div>
+
+  <label class="typebar" id="typebar" for="field">
+    <span class="prompt">&gt;</span>
+    <span id="typed"><span class="hint">Click here or just start typing</span></span>
+    <span class="combo">Combo <b id="combo">x1</b></span>
+    <input id="field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type here">
+  </label>
+
+  <section class="board" aria-labelledby="boardTitle">
+    <div class="board-head">
+      <h2 id="boardTitle">Leaderboard</h2>
+      <div class="seg small" id="boardTabs" role="group" aria-label="Leaderboard view">
+        <button type="button" data-v="all" aria-pressed="true">Everyone</button>
+        <button type="button" data-v="me" aria-pressed="false">You</button>
+      </div>
+    </div>
+    <span class="board-status" id="boardStatus">Loading scores…</span>
+    <ol id="boardList">
+      <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Built with HTML5 Canvas, Web Audio and vanilla JavaScript. No libraries, no audio files.</span>
+    <span>Score = letters × 10 × combo multiplier</span>
+  </footer>
+</div>
+
+<!-- Firebase (global leaderboard). Paste your project's config below. See FIREBASE-SETUP.md. -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  window.FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  };
+</script>
+<script>
+(() => {
+  const WORDS = {
+    en: {
+      short: "sun cat run map sky box key fox jam red cup ink owl bee art fan fog hat ice joy kid lip mud nap oak pen ray toy van web zip arc bus dew elf gem hub ivy jet kit log".split(" "),
+      mid: "pixel cloud river storm light dream ocean piano tiger orbit flame quiet brave grape lemon magic night plant quest robot sugar train vivid water youth zebra amber brush chalk dance eagle frost glide honey index juice karma lunar mango noble".split(" "),
+      long: "keyboard galaxy thunder journey diamond blanket lantern rainbow pyramid quantum shuttle volcano whisper captain dolphin element fantasy gravity horizon kingdom library monster network phantom scatter tornado universe velocity wireframe prototype gradient interface component".split(" ")
+    },
+    tl: {
+      short: "ako ka sya tayo ulo mata ilog araw puso ibon isda bato tubig apoy usok init gabi baso bola dagat kain laro tulog suka asin bigas".split(" "),
+      mid: "bahay buwan bituin kanin sabaw ulan hangin bulaklak kalye pinto silya mesa lapis aklat guro bata kotse ilaw tindahan palengke kusina bundok bintana".split(" "),
+      long: "kaibigan paaralan simbahan magandang masarap kalabaw paruparo halimaw hapunan almusal tanghalian bahaghari kalawakan kaharian paglalakbay kompyuter telepono".split(" ")
+    }
+  };
+  const DIFF = {
+    easy:   { speed: 0.75, spawn: 1.3, lives: 7 },
+    normal: { speed: 1,    spawn: 1,   lives: 5 },
+    hard:   { speed: 1.35, spawn: 0.75, lives: 3 }
+  };
+
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), field = $("field");
+  const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---------- theme (sun / moon switch) ----------
+  const root = document.documentElement;
+  let mq = null; try { mq = matchMedia("(prefers-color-scheme: dark)"); } catch (e) {}
+  let theme = store.get("wordfall-theme");
+  if (theme !== "light" && theme !== "dark") theme = null;
+  let C = {}, dark = false;
+  const isDark = () => theme ? theme === "dark" : !!(mq && mq.matches);
+  function readColors() {
+    const s = getComputedStyle(root);
+    ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "window"]
+      .forEach(k => C[k.replace("-", "_")] = s.getPropertyValue("--" + k).trim());
+    dark = isDark();
+  }
+  function applyTheme() {
+    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    $("themeBtn").setAttribute("aria-checked", isDark());
+    readColors();
+  }
+  $("themeBtn").addEventListener("click", () => {
+    theme = isDark() ? "light" : "dark";
+    store.set("wordfall-theme", theme);
+    applyTheme();
+    Sfx.tick(isDark() ? 0 : 4);
+  });
+  if (mq) try { mq.addEventListener("change", applyTheme); } catch (e) {}
+  applyTheme();
+
+  function hex(c) {
+    c = (c || "#000000").replace("#", "");
+    if (c.length === 3) c = c.split("").map(x => x + x).join("");
+    const n = parseInt(c.slice(0, 6), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  const rgba = (c, a) => `rgba(${hex(c).join(",")},${a})`;
+  function mix(a, b, k) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; }
+
+  // ---------- canvas sizing ----------
+  let W = 0, H = 0, dpr = 1, scale = 1, stars = [], skyline = [], clouds = [];
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = Math.max(0.75, Math.min(1.15, W / 700));
+    stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.3 + .2, t: Math.random() * 6 }));
+    clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: 40 + i * (H * .12) + Math.random() * 20, s: .6 + Math.random() * .7, v: 6 + Math.random() * 10 }));
+    skyline = []; let x = 0;
+    while (x < W) { const w = 24 + Math.random() * 46; skyline.push({ x, w, h: 18 + Math.random() * 46, lit: Array.from({ length: 6 }, () => Math.random() < .35) }); x += w + 2; }
+  }
+  window.addEventListener("resize", resize);
+
+  // ---------- settings ----------
+  let lang = "en", diff = "normal", best = +store.get("wordfall-best") || 0;
+  let sfxOn = store.get("wordfall-sfx") !== "off", musicOn = store.get("wordfall-music") !== "off";
+  $("best").textContent = best.toLocaleString();
+  function seg(id, set) {
+    $(id).addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      set(b.dataset.v); Sfx.tick(0);
+    });
+  }
+  seg("langSeg", v => lang = v);
+  seg("diffSeg", v => diff = v);
+
+  // ---------- audio ----------
+  let ac = null, sfxBus = null, musicBus = null, noiseBuf = null;
+  function audio() {
+    if (ac) { if (ac.state === "suspended") ac.resume(); return ac; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      sfxBus = ac.createGain(); sfxBus.gain.value = .9; sfxBus.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = 0;
+      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+      musicBus.connect(lp).connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function tone(bus, freq, t, dur, type = "sine", vol = .05, glideTo) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(bus, t, dur, vol, freq, type = "highpass") {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + dur + .02);
+  }
+  const Sfx = {
+    ok() { return sfxOn && audio(); },
+    tick(n) { if (!this.ok()) return; tone(sfxBus, 660 + n * 35, ac.currentTime, .05, "triangle", .05); },
+    clear() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 784, t, .08, "triangle", .06); tone(sfxBus, 1175, t + .05, .12, "triangle", .05); },
+    error() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 196, t, .07, "square", .045); tone(sfxBus, 147, t + .07, .11, "square", .045); },
+    ground() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 150, t, .32, "sine", .22, 42); noise(sfxBus, t, .18, .12, 900, "lowpass"); },
+    level() { if (!this.ok()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(sfxBus, f, t + i * .07, .18, "triangle", .05)); },
+    start() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 440, t, .1, "triangle", .05); tone(sfxBus, 880, t + .08, .16, "triangle", .05); },
+    over() { if (!this.ok()) return; const t = ac.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(sfxBus, f, t + i * .14, .3, "triangle", .06)); }
+  };
+
+  // Generative background loop: Am–F–C–G, bass + arpeggio + soft hats. Tempo rises with level.
+  const Music = {
+    timer: null, step: 0, next: 0, playing: false,
+    chords: [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]],
+    arp: [0, 2, 1, 3, 2, 1, 3, 2],
+    start() {
+      if (!musicOn || this.playing || !audio()) return;
+      this.playing = true;
+      musicBus.gain.cancelScheduledValues(ac.currentTime);
+      musicBus.gain.setTargetAtTime(.5, ac.currentTime, .4);
+      this.next = ac.currentTime + .06;
+      this.timer = setInterval(() => this.schedule(), 25);
+    },
+    stop() {
+      if (!this.playing) return;
+      this.playing = false; clearInterval(this.timer);
+      if (ac) musicBus.gain.setTargetAtTime(0, ac.currentTime, .15);
+    },
+    schedule() {
+      const lv = S && state === "play" ? S.level : 1;
+      const eighth = 60 / Math.min(150, 96 + lv * 5) / 2;
+      while (this.next < ac.currentTime + .12) { this.play(this.step, this.next, eighth); this.next += eighth; this.step++; }
+    },
+    play(step, t, len) {
+      const ch = this.chords[Math.floor(step / 16) % 4], pos = step % 8;
+      const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+      if (pos === 0 || pos === 3 || pos === 6) tone(musicBus, hz(ch[0] - 24), t, len * 2.2, "triangle", .11);
+      const n = ch[this.arp[pos]] + (step % 16 >= 8 ? 12 : 0);
+      tone(musicBus, hz(n), t, len * 1.6, "sine", .045);
+      if (pos % 2 === 1) noise(musicBus, t, .03, .025, 7000);
+      if (step % 16 === 0) ch.slice(1).forEach(m => tone(musicBus, hz(m), t, len * 14, "sine", .018));
+    }
+  };
+
+  function syncToggles() {
+    $("soundBtn").setAttribute("aria-pressed", sfxOn); $("soundBtn").title = "Sound effects: " + (sfxOn ? "on" : "off");
+    $("musicBtn").setAttribute("aria-pressed", musicOn); $("musicBtn").title = "Background music: " + (musicOn ? "on" : "off");
+  }
+  $("soundBtn").addEventListener("click", () => { sfxOn = !sfxOn; store.set("wordfall-sfx", sfxOn ? "on" : "off"); syncToggles(); Sfx.tick(2); });
+  $("musicBtn").addEventListener("click", () => {
+    musicOn = !musicOn; store.set("wordfall-music", musicOn ? "on" : "off"); syncToggles();
+    if (musicOn && state === "play") Music.start(); else Music.stop();
+  });
+  syncToggles();
+
+  // ---------- game state ----------
+  let S = null, state = "menu", last = 0;
+  function newGame() {
+    const d = DIFF[diff];
+    S = { words: [], parts: [], target: null, score: 0, level: 1, cleared: 0, lives: d.lives, maxLives: d.lives,
+      combo: 0, bestCombo: 0, correct: 0, wrong: 0, time: 0, spawnT: .3, flash: 0, banner: 0, d };
+  }
+  function pickWord() {
+    const pool = WORDS[lang], lv = S.level, r = Math.random();
+    const bucket = lv < 3 ? (r < .65 ? "short" : "mid") : lv < 6 ? (r < .3 ? "short" : r < .8 ? "mid" : "long") : (r < .15 ? "short" : r < .55 ? "mid" : "long");
+    const onScreen = new Set(S.words.map(w => w.text[0]));
+    let list = pool[bucket].filter(w => !onScreen.has(w[0]));
+    if (!list.length) list = pool[bucket];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function spawn() {
+    const text = pickWord();
+    ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
+    const tw = ctx.measureText(text).width + 20;
+    const x = 10 + Math.random() * Math.max(10, W - tw - 20);
+    const base = (26 + S.level * 5.5) * S.d.speed * (H / 500);
+    S.words.push({ text, x, y: -10, w: tw, typed: 0, speed: base * (.85 + Math.random() * .3), shake: 0 });
+  }
+
+  function handleChar(c) {
+    if (state !== "play") return;
+    c = c.toLowerCase();
+    if (!/[a-z]/.test(c)) return;
+    let t = S.target;
+    if (!t) {
+      const cand = S.words.filter(w => w.text[0] === c).sort((a, b) => b.y - a.y);
+      if (!cand.length) return miss();
+      t = S.target = cand[0];
+    }
+    if (t.text[t.typed] === c) {
+      t.typed++; S.correct++;
+      if (t.typed === t.text.length) clearWord(t); else Sfx.tick(t.typed);
+    } else { t.shake = .25; miss(); }
+    updateTyped();
+  }
+  let errTimer = 0;
+  function miss() {
+    S.wrong++; S.combo = 0; S.flash = .2;
+    Sfx.error();
+    const tb = $("typebar"); tb.classList.add("err"); clearTimeout(errTimer); errTimer = setTimeout(() => tb.classList.remove("err"), 220);
+    updateHud();
+  }
+  function clearWord(w) {
+    S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+    S.score += w.text.length * 10 * comboMult();
+    S.cleared++;
+    if (S.cleared % 10 === 0) { S.level++; S.banner = 1.6; Sfx.level(); } else Sfx.clear();
+    ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
+    let cx = w.x + 10;
+    for (const ch of w.text) {
+      S.parts.push({ ch, x: cx, y: w.y, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 160, life: .8, rot: 0, vr: (Math.random() - .5) * 8 });
+      cx += ctx.measureText(ch).width;
+    }
+    for (let i = 0; i < 10; i++) S.parts.push({ dot: true, x: w.x + w.w / 2, y: w.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .5 });
+    S.words.splice(S.words.indexOf(w), 1);
+    S.target = null;
+    updateHud();
+  }
+  const comboMult = () => Math.min(5, 1 + Math.floor(S.combo / 8));
+
+  // ---------- input ----------
+  field.addEventListener("input", () => { const v = field.value; field.value = ""; for (const ch of v) handleChar(ch); });
+  field.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); togglePause(); }
+    else if (e.key === "Backspace" && state === "play") {
+      e.preventDefault();
+      if (S.target) { S.target.typed = 0; S.target = null; updateTyped(); }
+    } else if (e.key === "Enter" && state !== "play") {
+      e.preventDefault();
+      if (state === "menu" || state === "over") start(); else if (state === "pause") togglePause();
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (document.activeElement === field) return;
+    if (e.target.closest && e.target.closest("button") && (e.key === "Enter" || e.key === " ")) return;
+    if (state === "play" && e.key.length === 1) { field.focus(); e.preventDefault(); handleChar(e.key); }
+    else if (e.key === "Escape") togglePause();
+  });
+  stage.addEventListener("pointerdown", () => { if (state === "play") field.focus(); });
+
+  function updateTyped() {
+    const el = $("typed");
+    if (state === "play" && S.target) {
+      const t = S.target;
+      el.innerHTML = `<span class="done">${t.text.slice(0, t.typed)}</span><span class="rest">${t.text.slice(t.typed)}</span>`;
+    } else if (state === "play") el.innerHTML = `<span class="hint">Type the first letter of any word</span>`;
+    else el.innerHTML = `<span class="hint">Click here or just start typing</span>`;
+  }
+  const wpm = () => S.time > 3 ? Math.round((S.correct / 5) / (S.time / 60)) : 0;
+  const acc = () => { const t = S.correct + S.wrong; return t ? Math.round(S.correct / t * 100) : 100; };
+  function updateHud() {
+    $("score").textContent = S.score.toLocaleString();
+    $("level").textContent = S.level;
+    $("wpm").textContent = wpm();
+    $("acc").textContent = acc() + "%";
+    $("combo").textContent = "x" + comboMult() + (S.combo ? ` · ${S.combo}` : "");
+    $("lives").innerHTML = Array.from({ length: S.maxLives }, (_, i) => `<i class="${i < S.lives ? "" : "off"}"></i>`).join("");
+  }
+
+  // ---------- flow ----------
+  function show(id) { ["startScreen", "pauseScreen", "overScreen"].forEach(s => $(s).hidden = s !== id); }
+  function setPauseIcon() {
+    const b = $("pauseBtn"), p = state === "pause";
+    b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
+  }
+  function start() {
+    if (!checkName()) { if (state !== "menu") { state = "menu"; show("startScreen"); setPauseIcon(); } $("playerName").focus(); return; }
+    $("playingAs").textContent = playerName;
+    newGame(); state = "play"; show(null); setPauseIcon();
+    updateHud(); updateTyped(); field.focus();
+    Sfx.start(); Music.start();
+  }
+  function togglePause() {
+    if (state === "play") { state = "pause"; show("pauseScreen"); Music.stop(); }
+    else if (state === "pause") { state = "play"; show(null); last = performance.now(); field.focus(); Music.start(); }
+    setPauseIcon();
+  }
+  function gameOver() {
+    state = "over"; show("overScreen"); Music.stop(); setPauseIcon();
+    const isBest = S.score > best;
+    if (isBest) { best = S.score; store.set("wordfall-best", best); $("best").textContent = best.toLocaleString(); }
+    $("newBest").hidden = !isBest || S.score === 0;
+    $("rScore").textContent = S.score.toLocaleString(); $("rLevel").textContent = S.level;
+    $("rWpm").textContent = wpm(); $("rAcc").textContent = acc() + "%";
+    $("rWords").textContent = S.cleared; $("rCombo").textContent = S.bestCombo;
+    updateTyped();
+    submitScore({ name: playerName, score: S.score, wpm: wpm(), acc: acc(), level: S.level, lang, diff });
+    Sfx.over();
+    setTimeout(() => $("againBtn").focus(), 50);
+  }
+  $("startBtn").onclick = start;
+  $("againBtn").onclick = start;
+  $("resumeBtn").onclick = togglePause;
+  $("pauseBtn").onclick = togglePause;
+  $("menuBtn").onclick = $("quitBtn").onclick = () => { state = "menu"; show("startScreen"); Music.stop(); setPauseIcon(); updateTyped(); setTimeout(() => $("playerName").focus(), 30); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
+
+  // ---------- loop ----------
+  function update(dt) {
+    S.time += dt;
+    S.spawnT -= dt;
+    if (S.spawnT <= 0) {
+      spawn();
+      S.spawnT = Math.max(.55, 2.3 - S.level * .14) * S.d.spawn * (.8 + Math.random() * .4);
+    }
+    const ground = H - 34;
+    for (let i = S.words.length - 1; i >= 0; i--) {
+      const w = S.words[i];
+      w.y += w.speed * (w === S.target ? .9 : 1) * dt;
+      w.shake = Math.max(0, w.shake - dt);
+      if (w.y > ground) {
+        S.words.splice(i, 1);
+        if (S.target === w) S.target = null;
+        S.lives--; S.combo = 0; S.flash = .35;
+        stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+        Sfx.ground();
+        updateHud(); updateTyped();
+        if (S.lives <= 0) return gameOver();
+      }
+    }
+    for (let i = S.parts.length - 1; i >= 0; i--) {
+      const p = S.parts[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt;
+      if (p.rot !== undefined) p.rot += p.vr * dt;
+      if (p.life <= 0) S.parts.splice(i, 1);
+    }
+    S.flash = Math.max(0, S.flash - dt);
+    S.banner = Math.max(0, S.banner - dt);
+    if (Math.floor(S.time * 2) !== Math.floor((S.time - dt) * 2)) $("wpm").textContent = wpm();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function cloud(x, y, s) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 34 * s, 14 * s, 0, 0, 7);
+    ctx.ellipse(x - 22 * s, y + 4 * s, 20 * s, 10 * s, 0, 0, 7);
+    ctx.ellipse(x + 20 * s, y - 6 * s, 22 * s, 14 * s, 0, 0, 7);
+    ctx.fill();
+  }
+
+  function draw(now, dt) {
+    const t = now / 1000;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, C.sky_top); g.addColorStop(1, C.sky_bottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    if (dark) {
+      for (const s of stars) {
+        ctx.fillStyle = rgba(C.text, .25 + .35 * Math.sin(t * 1.5 + s.t));
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+      }
+      // moon
+      const mx = W - 70, my = 64;
+      ctx.fillStyle = "rgba(243,238,221,.07)"; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill();
+      ctx.fillStyle = "#f3eedd"; ctx.beginPath(); ctx.arc(mx, my, 22, 0, 7); ctx.fill();
+      ctx.fillStyle = C.sky_top; ctx.beginPath(); ctx.arc(mx + 9, my - 6, 19, 0, 7); ctx.fill();
+    } else {
+      // sun
+      const sx = W - 76, sy = 70;
+      ctx.fillStyle = "rgba(255,226,150,.45)"; ctx.beginPath(); ctx.arc(sx, sy, 50 + Math.sin(t * 1.2) * 3, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffc24b"; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      for (const c of clouds) {
+        if (state === "play" || state === "menu") c.x += c.v * (dt || 0);
+        if (c.x - 80 > W) c.x = -80;
+        cloud(c.x, c.y, c.s);
+      }
+    }
+
+    const ground = H - 34;
+    const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
+    dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .12 : .08));
+    ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
+
+    ctx.fillStyle = C.line; ctx.fillRect(0, ground, W, 1);
+    for (const b of skyline) {
+      ctx.fillStyle = C.city; ctx.fillRect(b.x, ground - b.h + 34, b.w, b.h);
+      ctx.fillStyle = rgba(C.window, dark ? .55 : .7);
+      b.lit.forEach((on, i) => { if (on) ctx.fillRect(b.x + 6 + (i % 2) * (b.w / 2 - 4), ground - b.h + 42 + Math.floor(i / 2) * 12, 4, 5); });
+    }
+
+    if (!S) return;
+    const fs = Math.round(18 * scale);
+    ctx.font = `600 ${fs}px ${MONO}`;
+    ctx.textBaseline = "middle";
+    for (const w of S.words) {
+      const isT = w === S.target;
+      const danger = Math.max(0, (w.y - (ground - 140)) / 140);
+      const sx = w.shake ? Math.sin(w.shake * 80) * 3 : 0;
+      const x = w.x + sx, y = w.y, h = fs + 14;
+      ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(C.text, .06);
+      ctx.fillRect(x + w.w / 2 - 1, y - h / 2 - 40, 2, 40);
+      ctx.fillStyle = isT ? mix(C.night, C.text, .07) : rgba(C.night, .92);
+      ctx.strokeStyle = isT ? C.accent : danger > .3 ? C.danger : C.line;
+      ctx.lineWidth = isT ? 2 : 1;
+      roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.stroke();
+      let cx = x + 10;
+      for (let i = 0; i < w.text.length; i++) {
+        const ch = w.text[i];
+        ctx.fillStyle = i < w.typed ? C.accent : danger > .3 ? mix(C.text, C.danger, Math.min(1, danger)) : C.text;
+        ctx.fillText(ch, cx, y + 1);
+        cx += ctx.measureText(ch).width;
+      }
+    }
+    for (const p of S.parts) {
+      ctx.globalAlpha = Math.max(0, p.life / .8);
+      if (p.dot) { ctx.fillStyle = C.good; ctx.fillRect(p.x, p.y, 3, 3); }
+      else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = C.accent; ctx.fillText(p.ch, 0, 0); ctx.restore(); }
+    }
+    ctx.globalAlpha = 1;
+    if (S.flash > 0) { ctx.fillStyle = rgba(C.danger, S.flash * .4); ctx.fillRect(0, 0, W, H); }
+    if (S.banner > 0) {
+      ctx.font = `800 ${Math.round(36 * scale)}px "Bricolage Grotesque", system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.fillStyle = rgba(C.accent, Math.min(1, S.banner) * .55);
+      ctx.fillText("Level " + S.level, W / 2, H * .42); ctx.textAlign = "left";
+    }
+  }
+
+  // ---------- player name ----------
+  const BLOCKED = ["fuck","shit","bitch","cunt","nigg","fag","dick","pussy","puta","gago","tangina","tang ina","ulol","bobo","tanga","kupal","pakyu","titi","pepe","kantot","burat"];
+  let playerName = store.get("wordfall-name") || "";
+  const nameInput = $("playerName"), nameErr = $("nameErr");
+  nameInput.value = playerName;
+  function nameProblem(n) {
+    if (n.length < 2) return "Enter a name with at least 2 characters.";
+    if (!/^[\p{L}\p{N} ._-]+$/u.test(n)) return "Use letters, numbers, spaces, dots, dashes or underscores.";
+    const flat = n.toLowerCase().replace(/[^a-z]/g, "");
+    if (BLOCKED.some(w => flat.includes(w.replace(/\s/g, "")))) return "Pick a different name.";
+    return "";
+  }
+  function checkName() {
+    const n = nameInput.value.trim().replace(/\s+/g, " ");
+    const p = nameProblem(n);
+    nameErr.textContent = p;
+    nameInput.setAttribute("aria-invalid", p ? "true" : "false");
+    if (p) { Sfx.error(); return false; }
+    playerName = n; nameInput.value = n; store.set("wordfall-name", n);
+    return true;
+  }
+  nameInput.addEventListener("input", () => { if (nameErr.textContent) { nameErr.textContent = ""; nameInput.setAttribute("aria-invalid", "false"); } });
+  nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); start(); } });
+
+  // ---------- leaderboard: Everyone (Firebase) + You (this browser) ----------
+  const DIFF_LABEL = { easy: "Easy", normal: "Normal", hard: "Hard" };
+  const LANG_LABEL = { en: "EN", tl: "TL" };
+  const boardList = $("boardList"), boardStatus = $("boardStatus");
+  let view = "all", globalRows = null, globalState = "loading", fdb = null, lastPostedAt = null;
+
+  function loadRuns() { try { const r = JSON.parse(store.get("wordfall-runs") || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+
+  function initFirebase() {
+    const cfg = window.FIREBASE_CONFIG;
+    if (!cfg || !cfg.apiKey || !cfg.projectId) { globalState = "off"; return renderBoard(); }
+    if (!window.firebase) { globalState = "error"; return renderBoard(); }
+    try {
+      firebase.initializeApp(cfg);
+      fdb = firebase.firestore();
+      fdb.collection("scores").orderBy("score", "desc").limit(60).onSnapshot(snap => {
+        const seen = new Set(), rows = [];
+        snap.forEach(doc => {
+          const r = doc.data(), key = String(r.name || "").toLowerCase();
+          if (!key || seen.has(key)) return;
+          seen.add(key); rows.push({ ...r, id: doc.id });
+        });
+        globalRows = rows.slice(0, 10); globalState = "live"; renderBoard();
+      }, () => { globalState = "error"; renderBoard(); });
+    } catch (e) { globalState = "error"; renderBoard(); }
+  }
+
+  function row(i, cls, nameText, tagText, r) {
+    const li = document.createElement("li");
+    li.className = "row" + cls + (i === 0 ? " top" : "");
+    const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = i + 1;
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = nameText;
+    const tag = document.createElement("small"); tag.textContent = tagText; nm.appendChild(tag);
+    const sc = document.createElement("span"); sc.className = "sc"; sc.textContent = (r.score || 0).toLocaleString();
+    const w = document.createElement("span"); w.className = "mt"; w.textContent = r.wpm || 0;
+    const a = document.createElement("span"); a.className = "mt"; a.textContent = (r.acc || 0) + "%";
+    li.append(rk, nm, sc, w, a);
+    return li;
+  }
+  function header(label) {
+    const h = document.createElement("li"); h.className = "row headrow";
+    h.innerHTML = `<span>#</span><span>${label}</span><span class="sc">Score</span><span class="mt">WPM</span><span class="mt">Acc</span>`;
+    return h;
+  }
+  const tagFor = r => `${DIFF_LABEL[r.diff] || ""} · ${LANG_LABEL[r.lang] || ""} · Lv ${r.level || 1}`;
+
+  function renderBoard() {
+    boardList.innerHTML = "";
+    if (view === "all") {
+      if (globalState === "off") { boardStatus.textContent = "The global leaderboard isn't connected yet. Your scores are in the You tab."; boardList.innerHTML = `<li class="empty">Connect Firebase to share scores with everyone who plays.</li>`; return; }
+      if (globalState === "error") { boardStatus.textContent = "Couldn't reach the leaderboard. Check your connection and refresh."; return; }
+      if (globalState === "loading") { boardStatus.textContent = "Loading scores…"; return; }
+      boardStatus.textContent = "Live · top 10 players";
+      if (!globalRows.length) { boardList.innerHTML = `<li class="empty">No scores yet. Play a round and take the top spot.</li>`; return; }
+      boardList.appendChild(header("Player"));
+      const me = playerName.toLowerCase();
+      globalRows.forEach((r, i) => boardList.appendChild(row(i, String(r.name).toLowerCase() === me ? " me" : "", r.name, tagFor(r), r)));
+    } else {
+      const runs = loadRuns();
+      boardStatus.textContent = runs.length ? "Your 10 best games on this device" : "Saved on this device";
+      if (!runs.length) { boardList.innerHTML = `<li class="empty">No games yet. Your 10 best runs will show up here.</li>`; return; }
+      boardList.appendChild(header("Game"));
+      runs.forEach((r, i) => {
+        const d = new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        boardList.appendChild(row(i, r.at === lastPostedAt ? " me" : "", (r.name ? r.name + " · " : "") + d, tagFor(r), r));
+      });
+    }
+  }
+  $("boardTabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    view = b.dataset.v;
+    $("boardTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderBoard();
+  });
+
+  function submitScore(st) {
+    const note = $("rankNote");
+    note.hidden = true;
+    if (st.score <= 0) return;
+    // this browser
+    const entry = { ...st, at: Date.now() };
+    const runs = loadRuns().concat(entry).sort((x, y) => y.score - x.score).slice(0, 10);
+    store.set("wordfall-runs", JSON.stringify(runs));
+    lastPostedAt = entry.at;
+    // everyone
+    if (fdb) {
+      fdb.collection("scores").add({
+        name: st.name, score: Math.round(st.score), wpm: Math.round(st.wpm), acc: Math.round(st.acc),
+        level: Math.round(st.level), lang: st.lang, diff: st.diff, at: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        const better = (globalRows || []).filter(r => String(r.name).toLowerCase() !== st.name.toLowerCase() && r.score > st.score).length;
+        note.textContent = better < 10 ? `Posted to the leaderboard · rank #${better + 1}` : "Posted to the leaderboard";
+        note.hidden = false;
+      }).catch(() => { note.textContent = "Couldn't post to the leaderboard. Your score is saved on this device."; note.hidden = false; });
+    } else {
+      const rank = runs.indexOf(entry);
+      if (rank >= 0) { note.textContent = `#${rank + 1} in your top scores`; note.hidden = false; }
+    }
+    renderBoard();
+  }
+  initFirebase();
+
+  // demo words drifting behind the menu so the first frame shows the game
+  function demo() {
+    newGame(); resize();
+    ["pixel", "keyboard", "orbit", "lantern", "sky"].forEach((tx, i) => {
+      ctx.font = `600 ${Math.round(18 * scale)}px ${MONO}`;
+      S.words.push({ text: tx, x: 30 + (i * (W - 140) / 4), y: 60 + ((i * 97) % (H * .55)), w: ctx.measureText(tx).width + 20, typed: i === 1 ? 3 : 0, speed: 12 + i * 3, shake: 0 });
+    });
+    S.target = S.words[1];
+    updateHud();
+  }
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    if (state === "play") update(dt);
+    else if (state === "menu" && S) for (const w of S.words) { w.y += w.speed * dt * .4; if (w.y > H - 60) w.y = -10; }
+    draw(now, state === "pause" || state === "over" ? 0 : dt);
+    requestAnimationFrame(frame);
+  }
+  demo();
+  if (!playerName) setTimeout(() => nameInput.focus(), 100);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(resize);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
