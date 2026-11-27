@@ -18,7 +18,7 @@ const isDark = () => theme ? theme === "dark" : !!(mq && mq.matches);
 // The canvas can't read CSS variables directly, so copy the theme colors into C.
 function readColors() {
   const s = getComputedStyle(root);
-  ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "window"]
+  ["accent", "accent-ink", "text", "muted", "danger", "good", "line", "night", "ink", "sky-top", "sky-bottom", "city", "city-far", "city-near", "shop-glass", "window", "road", "road-line", "curb", "curb-front", "pole", "lamp", "crack"]
     .forEach(k => C[k.replace("-", "_")] = s.getPropertyValue("--" + k).trim());
   dark = isDark();
 }
@@ -46,7 +46,8 @@ const rgba = (c, a) => `rgba(${hex(c).join(",")},${a})`;
 function mix(a, b, k) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; }
 
 // ---------- canvas sizing ----------
-let W = 0, H = 0, dpr = 1, scale = 1, stars = [], skyline = [], clouds = [];
+let W = 0, H = 0, dpr = 1, scale = 1, stars = [], far = [], shops = [], clouds = [], lamps = [], trees = [];
+const CURB = 18; // sidewalk height at the top of the street strip
 function resize() {
   const r = stage.getBoundingClientRect();
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -55,9 +56,27 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   scale = Math.max(0.75, Math.min(1.15, W / 700));
   stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.3 + .2, t: Math.random() * 6 }));
-  clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: 40 + i * (H * .12) + Math.random() * 20, s: .6 + Math.random() * .7, v: 6 + Math.random() * 10 }));
-  skyline = []; let x = 0;
-  while (x < W) { const w = 24 + Math.random() * 46; skyline.push({ x, w, h: 18 + Math.random() * 46, lit: Array.from({ length: 6 }, () => Math.random() < .35) }); x += w + 2; }
+  clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: 30 + i * ((H - GROUND) * .05) + Math.random() * 16, s: .6 + Math.random() * .7, v: 6 + Math.random() * 10 }));
+  // The camera sits close to the street: tall buildings behind, a row of shops in front, sky only at the top.
+  const fieldH = H - GROUND;
+  far = []; let x = -20;
+  while (x < W) {
+    const w = 60 + Math.random() * 70, h = fieldH * (.5 + Math.random() * .32);
+    const cols = Math.max(2, Math.floor((w - 16) / 16)), rows = Math.max(1, Math.floor((h - 16) / 20));
+    far.push({ x, w, h, cols, rows, roof: Math.random(), lit: Array.from({ length: cols * rows }, () => Math.random() < .18) });
+    x += w + 6 + Math.random() * 10;
+  }
+  shops = []; x = -30;
+  while (x < W) {
+    const w = 130 + Math.random() * 90, h = fieldH * (.24 + Math.random() * .14);
+    const floors = Math.max(1, Math.floor((h - 72) / 34)), cols = Math.max(2, Math.floor((w - 20) / 40));
+    shops.push({ x, w, h, floors, cols, awn: Math.floor(Math.random() * 4), open: Math.random() < .75, lit: Array.from({ length: floors * cols }, () => Math.random() < .5) });
+    x += w + 4;
+  }
+  // streetlights along the sidewalk, trees in between (trees only show in daytime)
+  const gap = Math.max(220, W / 5);
+  lamps = []; for (let lx = gap * .5; lx < W; lx += gap) lamps.push(lx);
+  trees = lamps.map(lx => lx + gap / 2).filter(tx => tx < W - 20);
 }
 window.addEventListener("resize", resize);
 
@@ -105,7 +124,7 @@ function newGame() {
   S = { words: [], parts: [], pops: [], target: null, score: 0, level: 1, cleared: 0, lives, maxLives: lives,
     combo: 0, bestCombo: 0, correct: 0, wrong: 0, time: 0, spawnT: .3, flash: 0, banner: 0, bannerText: "",
     d, m, mode, lang, diff, timeLeft: m.timer, slowT: 0, dying: 0, countT: 0, countN: 0, boss: null, bossDue: false,
-    buckets: [0], missed: {}, end: "" };
+    buckets: [0], missed: {}, end: "", cracks: [], lampGlow: 0 };
 }
 const speedLevel = () => S.mode === "zen" ? Math.min(S.level, 5) : S.level;
 // Prefer words whose first letter isn't already on screen, so the first keypress picks one word.
@@ -177,6 +196,17 @@ function explode(w, color) {
   }
   for (let i = 0; i < 10; i++) S.parts.push({ dot: true, color, x: w.x + w.w / 2, y: w.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .5 });
 }
+// A crack on the sidewalk where a word hit the ground. Fades out after a few seconds.
+function addCrack(cx) {
+  const lines = [];
+  for (let i = 0; i < 4; i++) {
+    let x = 0, y = 0; const pts = [[0, 0]], ang = (i / 4) * Math.PI + Math.random() * .6 - .1;
+    for (let k = 0; k < 3; k++) { x += Math.cos(ang) * (5 + Math.random() * 7) + Math.random() * 4 - 2; y += Math.abs(Math.sin(ang)) * (2 + Math.random() * 4); pts.push([x, y]); }
+    lines.push(pts);
+  }
+  S.cracks.push({ x: cx, life: 5, lines });
+  if (S.cracks.length > 12) S.cracks.shift();
+}
 function banner(text, t = 1.6) { S.bannerText = text; S.banner = t; }
 const comboMult = () => Math.min(5, 1 + Math.floor(S.combo / 8));
 function clearWord(w) {
@@ -205,7 +235,7 @@ function clearWord(w) {
 
   // every 10 words: level up; every 5th level drops a boss word
   if (S.cleared % 10 === 0) {
-    S.level++;
+    S.level++; S.lampGlow = 1.2; // streetlights flicker on level up
     if (S.level % 5 === 0) S.bossDue = true;
     else banner("Level " + S.level);
     if (!w.boss) Sfx.level();
@@ -413,6 +443,7 @@ function update(rdt) {
       if (S.boss === w) S.boss = null;
       S.missed[w.text] = (S.missed[w.text] || 0) + 1;
       S.combo = 0; S.flash = .35;
+      addCrack(w.x + w.w / 2);
       stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
       Sfx.ground();
       if (S.m.lives) {
@@ -432,6 +463,8 @@ function update(rdt) {
     const p = S.pops[i]; p.y -= 38 * dt; p.life -= dt;
     if (p.life <= 0) S.pops.splice(i, 1);
   }
+  for (let i = S.cracks.length - 1; i >= 0; i--) { S.cracks[i].life -= rdt; if (S.cracks[i].life <= 0) S.cracks.splice(i, 1); }
+  S.lampGlow = Math.max(0, S.lampGlow - rdt);
   S.flash = Math.max(0, S.flash - rdt);
   S.banner = Math.max(0, S.banner - dt);
   if (Math.floor(S.time * 2) !== Math.floor((S.time - dt) * 2)) $("wpm").textContent = wpm();
@@ -458,12 +491,12 @@ function drawSky(t, dt) {
       ctx.fillStyle = rgba(C.text, .25 + .35 * Math.sin(t * 1.5 + s.t));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     }
-    const mx = W - Math.min(140, W * .14), my = 120; // moon (kept clear of the top-bar buttons)
+    const mx = W - Math.min(140, W * .14), my = 100; // moon (kept clear of the top-bar buttons)
     ctx.fillStyle = "rgba(243,238,221,.07)"; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill();
     ctx.fillStyle = "#f3eedd"; ctx.beginPath(); ctx.arc(mx, my, 22, 0, 7); ctx.fill();
     ctx.fillStyle = C.sky_top; ctx.beginPath(); ctx.arc(mx + 9, my - 6, 19, 0, 7); ctx.fill();
   } else {
-    const sx = W - Math.min(150, W * .15), sy = 126; // sun
+    const sx = W - Math.min(150, W * .15), sy = 100; // sun
     ctx.fillStyle = "rgba(255,226,150,.45)"; ctx.beginPath(); ctx.arc(sx, sy, 50 + Math.sin(t * 1.2) * 3, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffc24b"; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.85)";
@@ -473,17 +506,84 @@ function drawSky(t, dt) {
       cloud(c.x, c.y, c.s);
     }
   }
+  drawStreet(t);
+}
+// Buildings, sidewalk, road and streetlights. Words "land" on the sidewalk line (H - GROUND).
+function drawStreet(t) {
   const ground = H - GROUND;
-  const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
-  dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .12 : .08));
-  ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
-  ctx.fillStyle = C.line; ctx.fillRect(0, ground, W, 1);
-  for (const b of skyline) {
-    const top = ground - b.h * .55; // buildings rise a little above the ground line and fill the strip below
-    ctx.fillStyle = C.city; ctx.fillRect(b.x, top, b.w, H - top);
-    ctx.fillStyle = rgba(C.window, dark ? .55 : .7);
-    b.lit.forEach((on, i) => { if (on) ctx.fillRect(b.x + 6 + (i % 2) * (b.w / 2 - 4), top + 8 + Math.floor(i / 2) * 12, 4, 5); });
+  // back layer: tall buildings with small windows
+  for (const b of far) {
+    const top = ground - b.h, cw = (b.w - 16) / b.cols;
+    ctx.fillStyle = C.city_far; ctx.fillRect(b.x, top, b.w, b.h);
+    ctx.fillRect(b.x + b.w * (.15 + b.roof * .5), top - 10, b.w * .2, 10); // rooftop box
+    ctx.fillStyle = rgba(C.window, dark ? .45 : .4);
+    for (let r = 0; r < b.rows; r++) for (let c = 0; c < b.cols; c++)
+      if (!dark || b.lit[r * b.cols + c]) ctx.fillRect(b.x + 8 + c * cw + cw / 2 - 2.5, top + 12 + r * 20, 5, 8);
   }
+  // front layer: a row of shops with upper-floor windows, striped awnings and glass storefronts
+  const AWN = ["#e63946", "#2ec4b6", "#ffd23f", "#3a86ff"];
+  for (const s of shops) {
+    const top = ground - s.h, cw = (s.w - 20) / s.cols;
+    ctx.fillStyle = C.city_near; ctx.fillRect(s.x, top, s.w, s.h);
+    for (let f = 0; f < s.floors; f++) for (let c = 0; c < s.cols; c++) {
+      ctx.fillStyle = dark ? (s.lit[f * s.cols + c] ? rgba(C.window, .5) : rgba(C.ink, .7)) : C.shop_glass;
+      ctx.fillRect(s.x + 16 + c * cw, top + 14 + f * 34, cw - 12, 20);
+    }
+    const ay = ground - 60, col = dark ? mix(AWN[s.awn], C.ink, .4) : AWN[s.awn];
+    ctx.fillStyle = col; ctx.fillRect(s.x + 4, ay, s.w - 8, 14);
+    ctx.fillStyle = rgba("#ffffff", dark ? .18 : .65);
+    for (let k = s.x + 12; k < s.x + s.w - 12; k += 16) ctx.fillRect(k, ay, 8, 14);
+    ctx.fillStyle = col;
+    for (let k = s.x + 8; k < s.x + s.w - 6; k += 8) { ctx.beginPath(); ctx.arc(k, ay + 14, 4, 0, Math.PI); ctx.fill(); }
+    const gy = ay + 20, gh = ground - gy;
+    ctx.fillStyle = dark ? (s.open ? rgba(C.window, .32) : rgba(C.ink, .75)) : C.shop_glass;
+    ctx.fillRect(s.x + 12, gy, s.w - 50, gh);
+    ctx.fillStyle = dark ? rgba(C.ink, .85) : mix(C.city_near, "#000000", .25);
+    ctx.fillRect(s.x + s.w - 32, gy + 2, 20, gh - 2);
+    if (dark && s.open) { ctx.fillStyle = rgba(C.window, .1); ctx.fillRect(s.x + 12, ground, s.w - 50, CURB - 4); } // light spilling onto the sidewalk
+  }
+  // red danger glow just above the ground
+  const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
+  dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .14 : .1));
+  ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
+  for (const tx of trees) {
+    ctx.fillStyle = dark ? "#2a2238" : "#7a5a3c"; ctx.fillRect(tx - 3, ground - 44, 6, 44);
+    ctx.fillStyle = dark ? "#18303a" : "#5fae6b"; ctx.beginPath(); ctx.arc(tx, ground - 58, 22, 0, 7); ctx.fill();
+    ctx.fillStyle = dark ? "#142832" : "#4f9e5c"; ctx.beginPath(); ctx.arc(tx - 15, ground - 48, 14, 0, 7); ctx.arc(tx + 14, ground - 47, 13, 0, 7); ctx.fill();
+  }
+  // sidewalk (top face + curb edge), then the road with dashed lane lines
+  ctx.fillStyle = C.curb; ctx.fillRect(0, ground, W, CURB - 4);
+  ctx.fillStyle = rgba(C.curb_front, .7); for (let x = 20; x < W; x += 46) ctx.fillRect(x, ground, 1.5, CURB - 4); // paving joints
+  ctx.fillStyle = C.curb_front; ctx.fillRect(0, ground + CURB - 4, W, 4);
+  ctx.fillStyle = C.road; ctx.fillRect(0, ground + CURB, W, H - ground - CURB);
+  ctx.fillStyle = C.road_line;
+  const ly = ground + CURB + (GROUND - CURB) / 2 - 2;
+  for (let x = 12; x < W; x += 72) { roundRect(x, ly, 38, 4, 2); ctx.fill(); }
+  // streetlights: on at night (with a light cone), off in daytime; they flicker on level up
+  const glow = S && S.lampGlow ? 1 + S.lampGlow * (.5 + .5 * Math.sin(t * 45)) : 1;
+  for (const lx of lamps) {
+    const hx = lx + 18, hy = ground - 112;
+    if (dark) {
+      ctx.fillStyle = rgba(C.lamp, Math.min(.35, .1 * glow));
+      ctx.beginPath(); ctx.moveTo(hx - 5, hy + 3); ctx.lineTo(hx + 5, hy + 3); ctx.lineTo(hx + 64, ground + CURB + 26); ctx.lineTo(hx - 64, ground + CURB + 26); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rgba(C.lamp, Math.min(.5, .16 * glow)); ctx.beginPath(); ctx.arc(hx, hy + 2, 14, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = C.pole; ctx.fillRect(lx - 1.5, hy, 3, ground - hy);
+    ctx.strokeStyle = C.pole; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, hy + 2); ctx.quadraticCurveTo(lx + 7, hy - 6, hx, hy); ctx.stroke();
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.ellipse(hx, hy + 2, 6, 3.5, 0, 0, 7); ctx.fill();
+  }
+}
+function drawCracks() {
+  const y0 = H - GROUND + 2;
+  ctx.strokeStyle = C.crack; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const c of S.cracks) {
+    ctx.globalAlpha = Math.min(1, c.life / 1.5) * .85;
+    for (const pts of c.lines) {
+      ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(c.x + px, y0 + py) : ctx.moveTo(c.x + px, y0 + py)); ctx.stroke();
+      ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(c.x - px, y0 + py) : ctx.moveTo(c.x - px, y0 + py)); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 function drawWord(w, t, ground) {
   const fs = Math.round(18 * scale * w.size);
@@ -495,10 +595,11 @@ function drawWord(w, t, ground) {
   ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(sp ? sp.color : C.text, sp ? .25 : .06);
   ctx.fillRect(x + w.w / 2 - 1, y - h / 2 - 40, 2, 40);
   ctx.fillStyle = isT ? mix(C.night, C.text, .07) : sp ? mix(C.night, sp.color, dark ? .2 : .14) : w.boss ? mix(C.night, C.danger, dark ? .16 : .08) : rgba(C.night, .92);
-  ctx.strokeStyle = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : danger > .3 ? C.danger : C.line;
+  ctx.strokeStyle = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : danger > .3 ? C.danger : rgba(C.text, dark ? .25 : .18);
   ctx.lineWidth = isT || w.boss ? 2 : sp ? 1.5 : 1;
   if (sp && !isT) { ctx.shadowColor = sp.color; ctx.shadowBlur = 10 + Math.sin(t * 6) * 4; }
-  roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  else { ctx.shadowColor = rgba("#000000", dark ? .5 : .2); ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; }
+  roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
   let cx = x + 10;
   for (let i = 0; i < w.text.length; i++) {
     const ch = w.text[i];
@@ -521,6 +622,7 @@ function draw(now, dt) {
   drawSky(t, dt);
   if (!S) return;
   const ground = H - GROUND;
+  drawCracks();
   if (S.slowT > 0) { ctx.fillStyle = rgba(SPECIAL.ice.color, Math.min(.12, S.slowT * .05)); ctx.fillRect(0, 0, W, H); }
   ctx.textBaseline = "middle";
   for (const w of S.words) drawWord(w, t, ground);
@@ -579,7 +681,8 @@ function demo() {
 }
 
 function tick(now) {
-  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  // clamp to 0..50ms: frame timestamps can be slightly older than performance.now() (e.g. right after resume)
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000 || 0)); last = Math.max(last, now);
   if (stage.dataset.state !== state) stage.dataset.state = state; // CSS shows/hides the HUD and type bar from this
   if (state === "play" || state === "dying") update(dt);
   else if (state === "count") {

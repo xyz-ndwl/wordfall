@@ -20,6 +20,8 @@
   --sky-bottom:#fff4e2;
   --city:#a9bcda;
   --window:#ffffff;
+  --city-far:#c9d8ee; --city-near:#9db0cf; --shop-glass:#e3f0fd;
+  --road:#7b8190; --road-line:#ffffff; --curb:#c9ced8; --curb-front:#a9afbc; --pole:#6b7186; --lamp:#e4e7ee; --crack:#4b505c;
   --sheet:#ffffffd9;
   --glass:#17203610;
   --stripe:#17203608;
@@ -32,7 +34,9 @@
   :root:not([data-theme="light"]){
     --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
     --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
-    --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1d2759; --window:#ffb547;
+    --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1e2650; --window:#ffb547;
+    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e;
+    --road:#2a2d3a; --road-line:#f2d64b; --curb:#4a4f6a; --curb-front:#373b52; --pole:#5a6080; --lamp:#ffe7a3; --crack:#0e1018;
     --sheet:#101838e0; --glass:#ffffff12; --stripe:#ffffff07;
     color-scheme:dark;
   }
@@ -40,7 +44,9 @@
 :root[data-theme="dark"]{
   --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
   --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
-  --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1d2759; --window:#ffb547;
+  --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1e2650; --window:#ffb547;
+    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e;
+    --road:#2a2d3a; --road-line:#f2d64b; --curb:#4a4f6a; --curb-front:#373b52; --pole:#5a6080; --lamp:#ffe7a3; --crack:#0e1018;
   --sheet:#101838e0; --glass:#ffffff12; --stripe:#ffffff07;
   color-scheme:dark;
 }
@@ -122,10 +128,11 @@ canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:600 14px var(--f-display);cursor:pointer}
 .linkbtn:hover{text-decoration:underline;text-underline-offset:3px}
 .steps{position:absolute;left:0;right:0;bottom:calc(var(--ground) + 54px);margin:0;padding:0 20px;list-style:none;display:flex;justify-content:center;gap:28px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-.steps li{display:flex;align-items:center;gap:8px}
+.steps li{display:flex;align-items:center;gap:8px;background:var(--sheet);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:4px 14px 4px 4px;border-radius:999px}
 .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--glass);color:var(--text);font:700 11px var(--f-mono)}
-.credit{position:absolute;z-index:2;left:max(20px, env(safe-area-inset-left));bottom:12px;margin:0;font-size:12px;color:var(--muted);transition:opacity .3s}
-.credit a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}
+/* the credit sits on the road, which is dark grey in both themes */
+.credit{position:absolute;z-index:2;left:max(20px, env(safe-area-inset-left));bottom:12px;margin:0;font-size:12px;color:#ffffffa6;transition:opacity .3s}
+.credit a{color:#fff;text-decoration:none;border-bottom:1px solid #ffffff55}
 
 /* buttons and inputs */
 .btn{background:var(--accent);color:var(--accent-ink);border:0;font:800 16px var(--f-display);padding:12px 36px;border-radius:14px;cursor:pointer;transition:transform .12s,filter .12s}
