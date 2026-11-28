@@ -70,7 +70,7 @@ function card(r, i, isMe, label, withMode) {
 }
 // Top 8 (podium + 5 cards) so the board always fits the game frame without scrolling.
 function fillBoard(rows, isMe, label, withMode) {
-  rows = rows.slice(0, 8);
+  rows = rows.slice(0, matchMedia("(max-width:640px)").matches ? 6 : 8); // phones: podium + 3 cards
   podium(rows, isMe, label);
   rows.slice(3).forEach((r, k) => boardList.appendChild(card(r, k + 3, isMe, label, withMode)));
 }

@@ -717,11 +717,13 @@ nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventD
 // ---------- demo words drifting behind the menus ----------
 function demo() {
   newGame(); resize();
-  // placed along the left and right edges so they never sit behind the logo
-  [["pixel", .05, .14], ["keyboard", .1, .5], ["orbit", .76, .36, "gold"], ["bituin", .72, .66], ["sky", .2, .8]].forEach(([tx, fx, fy, kind], i) => {
+  // placed along the left and right edges so they never sit behind the logo; narrow screens get fewer, near the top
+  const spots = W < 420 ? [] : W < 640 ? [["pixel", .06, .08], ["orbit", .64, .06, "gold"]]
+    : [["pixel", .05, .14], ["keyboard", .1, .5], ["orbit", .76, .36, "gold"], ["bituin", .72, .62], ["sky", .3, .05]];
+  spots.forEach(([tx, fx, fy, kind], i) => {
     ctx.font = wordFont(1);
     const w = ctx.measureText(tx).width + WORD_PAD * 2;
-    S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: Math.min(W - w - 10, fx * W), y: fy * (H - GROUND), w, typed: i === 1 ? 3 : 0, speed: 10 + i * 3, shake: 0 });
+    S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: Math.min(W - w - 10, fx * W), y: fy * (H - GROUND), w, typed: i === 1 ? 3 : 0, speed: W < 640 ? 0 : 10 + i * 3, shake: 0 }); // still on phones so they never drift over the title
   });
   S.target = S.words[1];
   updateHud();

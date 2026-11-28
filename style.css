@@ -120,7 +120,7 @@ body:not([data-state="play"]):not([data-state="pause"]) #pauseBtn{display:none}
 body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="pause"] .strip,body[data-state="dying"] .strip{opacity:.35}
 
 /* ---------- screens ---------- */
-.overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:64px 20px 20px;overflow-y:auto;scrollbar-width:none;text-align:center;background:radial-gradient(ellipse 60% 55% at 50% 48%, color-mix(in srgb, var(--ink) 70%, transparent), transparent 75%)}
+.overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:24px 20px 20px;overflow-y:auto;scrollbar-width:none;text-align:center;background:radial-gradient(ellipse 60% 55% at 50% 48%, color-mix(in srgb, var(--ink) 70%, transparent), transparent 75%)}
 .overlay::-webkit-scrollbar{display:none}
 .overlay.count{background:none;pointer-events:none}
 .sheet{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 26px 20px;border-radius:22px;background:var(--sheet);border:1px solid color-mix(in srgb, var(--line) 70%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -294,7 +294,7 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 @media (max-width:640px){ .page{padding:10px 10px 8px;gap:8px} .game{border-radius:16px} .strip h2{display:none} .pagehead .logo{font-size:24px} }
 @media (max-height:620px){ .steps{display:none} .home{padding:20px 20px 16px} }
 @media (max-height:700px){
-  .overlay{padding-top:56px;padding-bottom:12px}
+  .overlay{padding-top:16px;padding-bottom:12px}
   .sheet{gap:10px;padding:18px 20px 16px}
   .sheet h2{font-size:22px}
   .over .results b{font-size:18px}
@@ -403,3 +403,60 @@ body[data-state="home"] .pagehead .logo{opacity:0}
 /* while playing the HUD needs the room, so the header logo steps aside on narrow screens */
 @media (max-width:820px){ body[data-state="play"] .pagehead .logo,body[data-state="pause"] .pagehead .logo,body[data-state="count"] .pagehead .logo,body[data-state="dying"] .pagehead .logo{display:none} .pagehead .hud{justify-content:flex-start;gap:16px} }
 @media (max-width:520px){ .pagehead .hud{gap:12px} .pagehead .stat b,.pagehead .lives.txt{font-size:16px} body[data-state="play"] #musicBtn,body[data-state="play"] #soundBtn,body[data-state="play"] #themeBtn{display:none} }
+
+/* ---------- responsive ---------- */
+/* the header HUD takes no room until a run starts (otherwise it pushes the buttons off small screens) */
+body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .pagehead .hud{display:none}
+.pagehead .controls{flex:none}
+/* keyboard vs touch wording */
+.press .touch{display:none}
+@media (hover:none) and (pointer:coarse){ .press .kb{display:none} .press .touch{display:inline} }
+/* phones */
+@media (max-width:640px){
+  .title .logo{font-size:clamp(46px,15vw,64px)}
+  .title .headline{font-size:clamp(17px,5vw,21px)}
+  .title .tagline{font-size:13px}
+  .press{font-size:17px;padding:11px 22px}
+  .title .steps{flex-direction:column;align-items:center;gap:6px}
+  .modes button{padding:12px 4px 10px}
+  .modes button i{font-size:15px;height:20px}
+  .toggles{gap:10px}
+  .tt-label{width:100%;text-align:center;margin:0 0 2px}
+  .tt{flex-wrap:wrap;justify-content:center}
+  .board-head h2{font-size:22px}
+  .pod .pnm{font-size:13px}
+  .pod.p1 .blk{height:60px} .pod.p2 .blk{height:44px} .pod.p3 .blk{height:32px}
+  .av.lg{width:40px;height:40px;font-size:13px}
+  .lrow{padding:6px 10px}
+  .overlay{padding:16px 12px 12px}
+  .strip{gap:10px}
+}
+/* very short screens (landscape phones): tighten the menus */
+@media (max-height:520px){
+  .title{gap:5px}
+  .title .logo{font-size:44px}
+  .title .steps,.kicker{display:none}
+  .press{margin-top:6px;padding:8px 20px}
+  .strip{display:none}
+}
+
+/* Setup: Back and Start side by side, same height */
+.setup-actions{display:flex;align-items:stretch;justify-content:center;gap:12px;margin-top:8px;width:100%;max-width:440px}
+.setup-actions .press{margin:0;flex:1;padding:13px 20px}
+.setup-actions .textbtn{flex:none;padding:0 18px 0 14px;font-size:15px}
+.setup2 #backBtn{margin-top:0}
+
+/* buttons never wrap to two lines; text shrinks a little on narrow screens instead */
+.press{white-space:nowrap}
+@media (max-width:520px){
+  .press{font-size:clamp(13px,4.2vw,16px);letter-spacing:.04em;padding:11px 16px}
+  .setup-actions .press{padding:12px 12px}
+  .setup-actions .textbtn{padding:0 12px 0 10px}
+}
+/* Setup: Start and Back are the same width */
+.setup-actions .press,.setup-actions .textbtn{flex:1 1 0;min-width:0;justify-content:center}
+.setup-actions{display:grid;grid-template-columns:1fr 1fr}
+.setup-actions .press,.setup-actions .textbtn{width:100%;padding-left:12px;padding-right:12px}
+
+/* Setup: Start takes two-thirds, Back one-third */
+.setup-actions{grid-template-columns:2fr 1fr}

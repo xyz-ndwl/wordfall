@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Wordfall: a falling-words typing game with levels, combos, WPM stats, light and dark mode, and synthesized music.">
 <title>Wordfall</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(10 16 16)'%3E%3Crect x='5' y='5' width='22' height='22' rx='6' fill='%23ffb547'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%231b1300'%3Eo%3C/text%3E%3C/g%3E%3C/svg%3E">
@@ -62,7 +62,7 @@
       <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
       <p class="headline">Type the words before they land.</p>
       <p class="tagline">Classic, Sprint or Zen &middot; English or Tagalog</p>
-      <button class="press" id="playBtn" type="button">Press Enter to play</button>
+      <button class="press primary" id="playBtn" type="button"><span class="kb">Press Enter to play</span><span class="touch">Tap to play</span></button>
       <div class="meta">
         <button class="textbtn" id="homeScores" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>Scores</button>
         <span class="bestbadge">Best <b id="best">0</b></span>
@@ -103,8 +103,10 @@
           <button type="button" data-v="hard" aria-pressed="false">Hard</button>
         </div>
       </div>
-      <button class="press primary" id="startBtn" type="button">Enter to start</button>
-      <button class="textbtn" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+      <div class="setup-actions">
+        <button class="press primary" id="startBtn" type="button">Start</button>
+        <button class="textbtn" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+      </div>
     </div>
   </div>
 
