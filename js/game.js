@@ -218,7 +218,7 @@ function clearWord(w) {
   S.score += pts; S.cleared++;
   const sp = w.kind && SPECIAL[w.kind];
   explode(w, sp ? sp.color : C.good);
-  S.pops.push({ text: "+" + pts.toLocaleString(), x: w.x + w.w / 2, y: w.y - 14, life: .9, color: sp ? sp.color : C.accent });
+  S.pops.push({ text: "+" + pts.toLocaleString() + (comboMult() > 1 ? "  ×" + comboMult() : ""), x: w.x + w.w / 2, y: w.y - 14, life: .9, color: sp ? sp.color : C.accent });
   S.words.splice(S.words.indexOf(w), 1);
   S.target = null;
 
@@ -277,12 +277,10 @@ stage.addEventListener("pointerdown", () => { if (state === "play") field.focus(
 // ---------- HUD ----------
 function updateTyped() {
   const el = $("typed");
-  if (state === "play" && S.target) {
-    const t = S.target;
-    el.innerHTML = `<span class="done">${t.text.slice(0, t.typed)}</span><span class="rest">${t.text.slice(t.typed)}</span>`;
-  } else if (state === "play") el.innerHTML = `<span class="hint">Type the first letter of any word</span>`;
-  else if (state === "count") el.innerHTML = `<span class="hint">Get ready…</span>`;
-  else el.innerHTML = `<span class="hint">Press Enter to play</span>`;
+  // No visible type bar: the word itself shows your progress. Only a hint shows until the first correct letter.
+  const show = (state === "count") || (state === "play" && S.correct === 0 && !S.target);
+  el.innerHTML = show ? `<span class="hint">${state === "count" ? "Get ready…" : "Type the first letter of any word"}</span>` : "";
+  $("typebar").classList.toggle("on", show);
 }
 const wpm = () => S.time > 3 ? Math.round((S.correct / 5) / (S.time / 60)) : 0;
 const acc = () => { const t = S.correct + S.wrong; return t ? Math.round(S.correct / t * 100) : 100; };

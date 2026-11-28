@@ -113,9 +113,10 @@ canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%}
 .theme-switch[aria-checked="true"] .knob .moon{display:inline}
 
 /* ---------- what shows in which state (js sets data-state on the stage) ---------- */
-.game:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .hud,
 .game:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]) .typebar{opacity:0;pointer-events:none;transform:translateY(-6px)}
-.game:not([data-state="play"]):not([data-state="pause"]) #pauseBtn{display:none}
+/* the HUD sits in the header (outside the game) and shows only while a run is on */
+body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .pagehead .hud{opacity:0;pointer-events:none}
+body:not([data-state="play"]):not([data-state="pause"]) #pauseBtn{display:none}
 body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="pause"] .strip,body[data-state="dying"] .strip{opacity:.35}
 
 /* ---------- screens ---------- */
@@ -383,3 +384,22 @@ body[data-state="home"] .pagehead .logo{opacity:0}
 /* steps sit over the street now, so give each one a solid pill */
 .title .steps{border-top:0;padding-top:4px}
 .title .steps li{background:var(--solid);padding:5px 14px 5px 5px;border-radius:999px;color:var(--text)}
+
+/* ---------- no type bar: only a start hint at the bottom; combo lives in the HUD ---------- */
+.typebar{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;width:auto;height:auto;padding:0;pointer-events:none;bottom:calc((var(--ground) - 34px) / 2)}
+.typebar .prompt{display:none}
+.typebar #typed{flex:none}
+.typebar #typed .hint{display:inline-block;background:var(--sheet);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:999px;padding:7px 16px;font:600 14px var(--f-display);color:var(--text)}
+.typebar:not(.on){opacity:0}
+.typebar.err #typed .hint{box-shadow:0 0 0 2px var(--danger)}
+.combo-val{color:var(--good)}
+
+/* ---------- HUD in the header ---------- */
+.pagehead{gap:20px}
+.pagehead .hud{flex:1;justify-content:center;gap:26px;transition:opacity .3s}
+.pagehead .stat small{font-size:9px}
+.pagehead .stat b,.pagehead .lives.txt{font-size:19px}
+.pagehead .lives{height:22px}
+/* while playing the HUD needs the room, so the header logo steps aside on narrow screens */
+@media (max-width:820px){ body[data-state="play"] .pagehead .logo,body[data-state="pause"] .pagehead .logo,body[data-state="count"] .pagehead .logo,body[data-state="dying"] .pagehead .logo{display:none} .pagehead .hud{justify-content:flex-start;gap:16px} }
+@media (max-width:520px){ .pagehead .hud{gap:12px} .pagehead .stat b,.pagehead .lives.txt{font-size:16px} body[data-state="play"] #musicBtn,body[data-state="play"] #soundBtn,body[data-state="play"] #themeBtn{display:none} }
