@@ -129,7 +129,7 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 
 /* home: one card, with the street dimmed behind it so the text reads */
 /* dense behind the menu, thin at the edges so the street stays visible */
-#homeScreen,#setupScreen{background:radial-gradient(ellipse 46% 58% at 50% 50%, color-mix(in srgb, var(--ink) var(--scrim), transparent) 0%, color-mix(in srgb, var(--ink) calc(var(--scrim) * .8), transparent) 55%, color-mix(in srgb, var(--ink) var(--scrim-edge), transparent) 100%)}
+#homeScreen,#setupScreen,#pauseScreen{background:radial-gradient(ellipse 46% 58% at 50% 50%, color-mix(in srgb, var(--ink) var(--scrim), transparent) 0%, color-mix(in srgb, var(--ink) calc(var(--scrim) * .8), transparent) 55%, color-mix(in srgb, var(--ink) var(--scrim-edge), transparent) 100%)}
 .home{max-width:500px;gap:12px;padding:30px 30px 22px}
 .headline{margin:0;font:800 clamp(28px,3.6vw,42px)/1.08 var(--f-display);letter-spacing:-.025em;text-wrap:balance}
 .tagline{margin:0;color:var(--muted);font-size:15px}
@@ -476,3 +476,15 @@ body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]
 .topbar .hud{margin:0;flex-wrap:wrap;row-gap:4px;max-width:calc(100% - 50px)}
 .topbar #pauseBtn{margin-left:auto;background:var(--solid);flex:none}
 @media (max-width:820px){ .topbar .hud{gap:14px;padding:0 14px} }
+
+/* ---------- Pause: same language as the title screen ---------- */
+.pause{gap:10px}
+.pause-title{margin:0;font:800 clamp(44px,7vw,72px)/1 var(--f-display);letter-spacing:-.03em}
+.pause .press{display:inline-flex;align-items:center;gap:10px;margin-top:12px;min-width:240px;justify-content:center}
+.pause .press svg{width:18px;height:18px;fill:currentColor}
+.pause-sub{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.pause-sub .textbtn{padding:10px 16px 10px 13px}
+.esc-hint{margin-top:6px;font-size:13px;color:var(--muted)}
+@media (hover:none) and (pointer:coarse){ .esc-hint{display:none} }
+/* the start hint never shows behind the pause screen */
+body[data-state="pause"] .typebar{opacity:0}

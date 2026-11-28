@@ -139,15 +139,17 @@
   <div class="overlay count" id="countScreen" hidden><div id="countNum" aria-live="assertive">3</div></div>
 
   <!-- Pause -->
-  <div class="overlay" id="pauseScreen" hidden>
-    <div class="sheet">
-      <h2>Paused</h2>
-      <p>Your words are frozen in the sky.</p>
-      <button class="btn" id="resumeBtn" type="button">Resume</button>
-      <div class="row-btns">
-        <button class="ghost" id="endBtn" type="button">End run</button>
-        <button class="ghost" id="quitBtn" type="button">Quit to home</button>
+  <div class="overlay title-ov" id="pauseScreen" hidden>
+    <div class="title pause">
+      <span class="kicker">Game paused</span>
+      <h2 class="pause-title">Paused</h2>
+      <p class="tagline">Your words are frozen in the sky.</p>
+      <button class="press primary" id="resumeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Resume</button>
+      <div class="pause-sub">
+        <button class="textbtn" id="endBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>End run</button>
+        <button class="textbtn" id="quitBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Quit to home</button>
       </div>
+      <span class="esc-hint">or press <kbd>Esc</kbd> to resume</span>
     </div>
   </div>
 
