@@ -5,7 +5,8 @@
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage"), field = $("field");
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
-const GROUND = 96; // height of the city strip at the bottom (matches --ground in style.css)
+const GROUND = 96;
+let spawnTop = 60; // words appear just below the in-frame HUD row (measured when a run starts) // height of the city strip at the bottom (matches --ground in style.css)
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- theme (sun / moon switch) ----------
@@ -153,7 +154,7 @@ function spawn(boss) {
   const tw = ctx.measureText(text).width + WORD_PAD * 2;
   const x = 10 + Math.random() * Math.max(10, W - tw - 20);
   const base = (26 + speedLevel() * 5.5) * S.d.speed * (H / 500);
-  const w = { text, x, y: -10, w: tw, typed: 0, shake: 0, size, boss: !!boss, kind: boss ? null : pickSpecial(),
+  const w = { text, x, y: spawnTop + 18 * scale * size, age: 0, w: tw, typed: 0, shake: 0, size, boss: !!boss, kind: boss ? null : pickSpecial(),
     speed: boss ? base * .42 : base * (.85 + Math.random() * .3) };
   S.words.push(w);
   if (boss) S.boss = w;
@@ -322,11 +323,17 @@ function goSetup() {
   if (!S || S.words.length === 0) demo();
   if (!nameInput.value) setTimeout(() => nameInput.focus(), 30); // Enter starts the run, so Start needs no focus
 }
+// The HUD row sits over the top of the frame, so new words appear just under it.
+function measureSpawnTop() {
+  const tb = $("topbar").getBoundingClientRect(), st = stage.getBoundingClientRect();
+  spawnTop = Math.max(20, Math.round(tb.bottom - st.top + 10));
+}
 function start() {
   if (!checkName()) { if (state !== "setup") goSetup(); nameInput.focus(); return; }
   $("playingAs").textContent = playerName;
   newGame(); state = "count"; S.countT = 3; S.countN = 0;
   show("countScreen"); setPauseIcon(); updateHud(); updateTyped(); field.focus();
+  measureSpawnTop();
   audio();
 }
 function setCount(n) {
@@ -436,6 +443,7 @@ function update(rdt) {
   for (let i = S.words.length - 1; i >= 0; i--) {
     const w = S.words[i];
     w.y += w.speed * slow * (w === S.target ? .9 : 1) * dt;
+    w.age = (w.age || 0) + dt;
     w.shake = Math.max(0, w.shake - dt);
     if (w.y > ground && state === "play") {
       S.words.splice(i, 1);
@@ -621,6 +629,7 @@ function drawCracks() {
 // Falling word as a frosted glass pill: tinted glass, a bright rim, a soft top highlight and a shadow.
 // States: normal, target (amber), special (its own color, pulsing glow), boss (red, bigger), danger (red rim near the ground).
 function drawWord(w, t, ground) {
+  ctx.globalAlpha = w.age === undefined ? 1 : Math.min(1, w.age / .3); // new words fade in under the HUD
   const fs = Math.round(18 * scale * w.size);
   ctx.font = wordFont(w.size);
   const isT = w === S.target, sp = w.kind && SPECIAL[w.kind];

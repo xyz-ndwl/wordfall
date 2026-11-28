@@ -115,7 +115,7 @@ canvas#cv{position:absolute;inset:0;display:block;width:100%;height:100%}
 /* ---------- what shows in which state (js sets data-state on the stage) ---------- */
 .game:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]) .typebar{opacity:0;pointer-events:none;transform:translateY(-6px)}
 /* the HUD sits in the header (outside the game) and shows only while a run is on */
-body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .pagehead .hud{opacity:0;pointer-events:none}
+body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .topbar .hud{opacity:0;pointer-events:none}
 body:not([data-state="play"]):not([data-state="pause"]) #pauseBtn{display:none}
 body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="pause"] .strip,body[data-state="dying"] .strip{opacity:.35}
 
@@ -396,17 +396,15 @@ body[data-state="home"] .pagehead .logo{opacity:0}
 
 /* ---------- HUD in the header ---------- */
 .pagehead{gap:20px}
-.pagehead .hud{flex:1;justify-content:center;gap:26px;transition:opacity .3s}
-.pagehead .stat small{font-size:9px}
-.pagehead .stat b,.pagehead .lives.txt{font-size:19px}
-.pagehead .lives{height:22px}
+.topbar .hud{flex:1;justify-content:center;gap:26px;transition:opacity .3s}
+.topbar .stat small{font-size:9px}
+.topbar .stat b,.topbar .lives.txt{font-size:19px}
+.topbar .lives{height:22px}
 /* while playing the HUD needs the room, so the header logo steps aside on narrow screens */
-@media (max-width:820px){ body[data-state="play"] .pagehead .logo,body[data-state="pause"] .pagehead .logo,body[data-state="count"] .pagehead .logo,body[data-state="dying"] .pagehead .logo{display:none} .pagehead .hud{justify-content:flex-start;gap:16px} }
-@media (max-width:520px){ .pagehead .hud{gap:12px} .pagehead .stat b,.pagehead .lives.txt{font-size:16px} body[data-state="play"] #musicBtn,body[data-state="play"] #soundBtn,body[data-state="play"] #themeBtn{display:none} }
 
 /* ---------- responsive ---------- */
 /* the header HUD takes no room until a run starts (otherwise it pushes the buttons off small screens) */
-body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .pagehead .hud{display:none}
+body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]):not([data-state="count"]) .topbar .hud{display:none}
 .pagehead .controls{flex:none}
 /* keyboard vs touch wording */
 .press .touch{display:none}
@@ -460,3 +458,21 @@ body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]
 
 /* Setup: Start takes two-thirds, Back one-third */
 .setup-actions{grid-template-columns:2fr 1fr}
+/* HUD in the header: one capsule, same height and surface as the header buttons */
+.topbar .hud{flex:none;margin:0 auto;align-items:center;gap:22px;height:44px;padding:0 20px;border-radius:14px;background:var(--solid)}
+.topbar .stat{flex-direction:row;align-items:baseline;gap:7px}
+.topbar .stat small{font-size:10px;letter-spacing:.12em}
+.topbar .stat b,.topbar .lives.txt{font-size:18px;line-height:1}
+.topbar .lives{height:auto;align-self:center}
+.topbar .lives i{width:9px;height:9px}
+@media (max-width:820px){ .topbar .hud{margin:0;gap:14px;padding:0 14px} }
+@media (max-width:520px){ .topbar .hud{gap:10px;padding:0 10px;height:40px} .topbar .stat{flex-direction:column;align-items:flex-start;gap:0} .topbar .stat small{font-size:9px} .topbar .stat b,.topbar .lives.txt{font-size:15px} }
+.topbar .hud{height:36px;border-radius:10px}
+@media (max-width:640px){ .topbar .hud{height:auto;min-height:32px;padding:4px 10px} }
+
+/* ---------- in-frame top bar: HUD capsule (left) + pause (right) ---------- */
+.topbar{position:absolute;top:14px;left:14px;right:14px;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:0;pointer-events:none}
+.topbar > *{pointer-events:auto}
+.topbar .hud{margin:0;flex-wrap:wrap;row-gap:4px;max-width:calc(100% - 50px)}
+.topbar #pauseBtn{margin-left:auto;background:var(--solid);flex:none}
+@media (max-width:820px){ .topbar .hud{gap:14px;padding:0 14px} }
