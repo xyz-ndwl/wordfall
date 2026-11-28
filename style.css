@@ -618,3 +618,25 @@ body[data-state="pause"] .typebar{opacity:0}
 .av-stack .av:nth-child(3){z-index:2}
 .av-stack .av:nth-child(4){z-index:1}
 .av-stack .av + .av{margin-left:-8px}
+
+/* Results actions (layout C): one wide Play again button, quiet text links underneath */
+.res-actions{display:flex;flex-direction:column;align-items:center;gap:12px}
+.res-actions #againBtn{width:min(320px,100%);grid-column:auto;grid-row:auto}
+.res-links{display:flex;align-items:center;gap:16px}
+.res-sep{width:1px;height:16px;background:color-mix(in srgb, var(--line) 90%, transparent)}
+.reslink{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 2px;cursor:pointer;color:var(--muted);font:700 14px var(--f-display);white-space:nowrap;transition:color .15s}
+.reslink svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.reslink:hover,.reslink:focus-visible{color:var(--text)}
+/* Setup Back: outlined like Start, in a quiet blue-gray so Start stays the main action */
+.setup-actions #backBtn{background:color-mix(in srgb, var(--text) 5%, var(--ink));border:2px solid color-mix(in srgb, var(--text) 22%, transparent);box-shadow:none;border-radius:16px;color:var(--text);transform:none}
+.setup-actions #backBtn:hover,.setup-actions #backBtn:focus-visible{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.setup-actions #backBtn:active{transform:translateY(1px)}
+
+/* Results actions (layout B): Play again, then Settings and Home as outlined icon buttons beside it */
+.res-actions{display:flex;flex-direction:row;align-items:stretch;justify-content:center;gap:10px;width:100%}
+.res-actions #againBtn{width:auto;flex:0 1 300px;min-width:0}
+.iconbtn{flex:none;width:54px;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb, var(--text) 5%, var(--ink));border:2px solid color-mix(in srgb, var(--text) 22%, transparent);border-radius:16px;color:var(--text);transition:border-color .15s,color .15s,transform .12s}
+.iconbtn svg{width:21px;height:21px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:hover,.iconbtn:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
+.iconbtn:active{transform:translateY(1px)}
+@media (max-width:520px){ .res-actions #againBtn{flex:1 1 auto} .iconbtn{width:50px} }

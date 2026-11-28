@@ -66,7 +66,7 @@
       <h1 class="logo" aria-label="wordfall">w<span class="ot" aria-hidden="true">o</span>rdfall</h1>
       <p class="headline">Type the words before they land.</p>
       <p class="tagline">Classic, Sprint or Zen &middot; English or Tagalog</p>
-      <button class="press primary" id="playBtn" type="button"><span class="kb">Press Enter to play</span><span class="touch">Tap to play</span></button>
+      <button class="press" id="playBtn" type="button"><span class="kb">Press Enter to play</span><span class="touch">Tap to play</span></button>
       <div class="meta">
         <button class="textbtn" id="homeScores" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>Scores</button>
         <span class="bestbadge">Best <b id="best">0</b></span>
@@ -108,7 +108,7 @@
         </div>
       </div>
       <div class="setup-actions">
-        <button class="press primary" id="startBtn" type="button">Start</button>
+        <button class="press" id="startBtn" type="button">Start</button>
         <button class="textbtn" id="backBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
       </div>
     </div>
@@ -144,7 +144,7 @@
       <span class="kicker">Game paused</span>
       <h2 class="pause-title">Paused</h2>
       <p class="tagline">Your words are frozen in the sky.</p>
-      <button class="press primary" id="resumeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Resume</button>
+      <button class="press" id="resumeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Resume</button>
       <div class="pause-sub">
         <button class="textbtn" id="endBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>End run</button>
         <button class="textbtn" id="quitBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Quit to home</button>
@@ -178,9 +178,9 @@
         <div class="missbox tile" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
       </div>
       <div class="res-actions">
-        <button class="textbtn" id="menuBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Change settings</button>
-        <button class="press primary" id="againBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Play again</button>
-        <button class="textbtn" id="homeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Home</button>
+        <button class="press" id="againBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Play again</button>
+        <button class="iconbtn" id="menuBtn" type="button" aria-label="Change settings" title="Change settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+        <button class="iconbtn" id="homeBtn" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg></button>
       </div>
     </div>
   </div>
