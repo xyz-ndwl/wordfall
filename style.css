@@ -358,3 +358,14 @@ body[data-state="home"] .pagehead .logo{opacity:0}
 @media (max-width:520px){ .modes{gap:6px} .modes button b{font-size:15px} .modes button small{font-size:11px} }
 @media (prefers-reduced-motion:reduce){ .press{animation:none} }
 .modes button{cursor:pointer}
+
+/* ---------- readability pass: labels, name field, best badge, steps ---------- */
+:root{--label:color-mix(in srgb, var(--text) 72%, var(--muted))}
+.kicker,.tt-label,.setup2 .name-field label{font:700 12px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--label)}
+.tt-label{margin-right:10px}
+.setup2 .name-field input{background:var(--panel);border:2px solid color-mix(in srgb, var(--line) 100%, var(--text) 15%);font:700 19px var(--f-mono);padding:12px 14px;color:var(--text)}
+.setup2 .name-field input:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent)}
+.bestbadge{display:inline-flex;align-items:center;gap:7px;background:var(--glass);border-radius:12px;padding:8px 14px;font:700 14px var(--f-display);color:var(--label)}
+.bestbadge b{font:700 15px var(--f-mono);color:var(--accent)}
+.title .steps{font:600 14px var(--f-display);color:var(--label);gap:10px 26px}
+.title .steps b{background:var(--accent-soft);color:var(--accent);width:24px;height:24px;font-size:12px}

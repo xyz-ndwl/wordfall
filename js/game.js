@@ -144,12 +144,13 @@ function pickSpecial() {
   if ((S.m.lives && S.lives < S.maxLives) || S.mode === "sprint") pool.push("heart", "heart");
   return pick(pool);
 }
+const WORD_PAD = 15; // space between the pill edge and the first letter
 const wordFont = size => `600 ${Math.round(18 * scale * size)}px ${MONO}`;
 function spawn(boss) {
   const text = boss ? freshFrom(BOSS[lang]) : pickWord();
   const size = boss ? 1.35 : 1;
   ctx.font = wordFont(size);
-  const tw = ctx.measureText(text).width + 20;
+  const tw = ctx.measureText(text).width + WORD_PAD * 2;
   const x = 10 + Math.random() * Math.max(10, W - tw - 20);
   const base = (26 + speedLevel() * 5.5) * S.d.speed * (H / 500);
   const w = { text, x, y: -10, w: tw, typed: 0, shake: 0, size, boss: !!boss, kind: boss ? null : pickSpecial(),
@@ -189,7 +190,7 @@ function miss() {
 }
 function explode(w, color) {
   ctx.font = wordFont(w.size);
-  let cx = w.x + 10;
+  let cx = w.x + WORD_PAD;
   for (const ch of w.text) {
     S.parts.push({ ch, size: w.size, x: cx, y: w.y, vx: (Math.random() - .5) * 220, vy: -80 - Math.random() * 160, life: .8, rot: 0, vr: (Math.random() - .5) * 8 });
     cx += ctx.measureText(ch).width;
@@ -586,22 +587,36 @@ function drawCracks() {
   }
   ctx.globalAlpha = 1;
 }
+// Falling word as a frosted glass pill: tinted glass, a bright rim, a soft top highlight and a shadow.
+// States: normal, target (amber), special (its own color, pulsing glow), boss (red, bigger), danger (red rim near the ground).
 function drawWord(w, t, ground) {
   const fs = Math.round(18 * scale * w.size);
   ctx.font = wordFont(w.size);
   const isT = w === S.target, sp = w.kind && SPECIAL[w.kind];
   const danger = Math.max(0, (w.y - (ground - 140)) / 140);
   const sx = w.shake ? Math.sin(w.shake * 80) * 3 : 0;
-  const x = w.x + sx, y = w.y, h = fs + 14;
-  ctx.fillStyle = isT ? rgba(C.accent, .2) : rgba(sp ? sp.color : C.text, sp ? .25 : .06);
-  ctx.fillRect(x + w.w / 2 - 1, y - h / 2 - 40, 2, 40);
-  ctx.fillStyle = isT ? mix(C.night, C.text, .07) : sp ? mix(C.night, sp.color, dark ? .2 : .14) : w.boss ? mix(C.night, C.danger, dark ? .16 : .08) : rgba(C.night, .92);
-  ctx.strokeStyle = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : danger > .3 ? C.danger : rgba(C.text, dark ? .25 : .18);
-  ctx.lineWidth = isT || w.boss ? 2 : sp ? 1.5 : 1;
-  if (sp && !isT) { ctx.shadowColor = sp.color; ctx.shadowBlur = 10 + Math.sin(t * 6) * 4; }
-  else { ctx.shadowColor = rgba("#000000", dark ? .5 : .2); ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; }
-  roundRect(x, y - h / 2, w.w, h, 9); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
-  let cx = x + 10;
+  const h = fs + 16, x = w.x + sx, y = w.y, top = y - h / 2, r = h / 2;
+  const tint = isT ? C.accent : sp ? sp.color : w.boss ? C.danger : null;
+
+  // glass body with a drop shadow (or a colored glow for target / special words)
+  if (tint) { ctx.shadowColor = rgba(tint, sp && !isT ? .55 + .25 * Math.sin(t * 6) : .5); ctx.shadowBlur = 18; }
+  else { ctx.shadowColor = rgba("#000000", dark ? .45 : .18); ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; }
+  roundRect(x, top, w.w, h, r);
+  ctx.fillStyle = dark ? rgba(C.ink, .58) : rgba("#ffffff", .62); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  if (tint) { ctx.fillStyle = rgba(tint, dark ? .2 : .18); ctx.fill(); }
+  // frosted sheen: lighter at the top, fading down
+  const g = ctx.createLinearGradient(0, top, 0, top + h);
+  g.addColorStop(0, rgba("#ffffff", dark ? .16 : .5)); g.addColorStop(.55, rgba("#ffffff", dark ? .04 : .12)); g.addColorStop(1, rgba("#ffffff", 0));
+  ctx.fillStyle = g; ctx.fill();
+  // rim
+  ctx.lineWidth = tint ? 1.6 : 1;
+  ctx.strokeStyle = tint ? tint : danger > .3 ? rgba(C.danger, Math.min(1, .4 + danger)) : dark ? rgba("#ffffff", .3) : rgba(C.text, .14);
+  ctx.stroke();
+  if (!dark && !tint) { roundRect(x + 1, top + 1, w.w - 2, h - 2, r - 1); ctx.strokeStyle = rgba("#ffffff", .9); ctx.stroke(); }
+
+  // letters: typed ones in amber, the rest turn red as the word nears the ground
+  let cx = x + WORD_PAD;
   for (let i = 0; i < w.text.length; i++) {
     const ch = w.text[i];
     ctx.fillStyle = i < w.typed ? C.accent : danger > .3 ? mix(C.text, C.danger, Math.min(1, danger)) : C.text;
@@ -612,7 +627,7 @@ function drawWord(w, t, ground) {
     const tag = w.boss ? "boss" : sp.tag, col = w.boss ? C.danger : sp.color;
     ctx.font = `700 ${Math.round(10 * scale)}px ${MONO}`;
     const pw = ctx.measureText(tag).width + 10, ph = Math.round(14 * scale);
-    const px = x + w.w - pw - 6, py = y - h / 2 - ph / 2;
+    const px = x + w.w - pw - 8, py = top - ph / 2;
     ctx.fillStyle = col; roundRect(px, py, pw, ph, ph / 2); ctx.fill();
     ctx.fillStyle = w.boss || w.kind === "bomb" ? "#ffffff" : "#10162e";
     ctx.fillText(tag, px + 5, py + ph / 2 + 1);
@@ -674,7 +689,7 @@ function demo() {
   // placed along the left and right edges so they never sit behind the logo
   [["pixel", .05, .14], ["keyboard", .1, .5], ["orbit", .76, .36, "gold"], ["bituin", .72, .66], ["sky", .2, .8]].forEach(([tx, fx, fy, kind], i) => {
     ctx.font = wordFont(1);
-    const w = ctx.measureText(tx).width + 20;
+    const w = ctx.measureText(tx).width + WORD_PAD * 2;
     S.words.push({ text: tx, kind: kind || null, size: 1, boss: false, x: Math.min(W - w - 10, fx * W), y: fy * (H - GROUND), w, typed: i === 1 ? 3 : 0, speed: 10 + i * 3, shake: 0 });
   });
   S.target = S.words[1];
