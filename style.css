@@ -28,6 +28,7 @@
   --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --page:#e3ebf7;
+  --scrim:68%; --scrim-edge:18%;
   --ground:96px; /* height of the city strip at the bottom; js/game.js uses the same value */
   color-scheme:light;
 }
@@ -36,7 +37,7 @@
     --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
     --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
     --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1e2650; --window:#ffb547;
-    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e; --page:#070b1d;
+    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e; --page:#070b1d; --scrim:78%; --scrim-edge:48%;
     --road:#2a2d3a; --road-line:#f2d64b; --curb:#4a4f6a; --curb-front:#373b52; --pole:#5a6080; --lamp:#ffe7a3; --crack:#0e1018;
     --sheet:#101838e0; --glass:#ffffff12; --stripe:#ffffff07;
     color-scheme:dark;
@@ -46,7 +47,7 @@
   --ink:#0b1129; --night:#131b40; --panel:#1b2453; --line:#2c3970; --text:#e9edfb; --muted:#8f99c5;
   --accent:#ffb547; --accent-ink:#1b1300; --accent-soft:#ffb54726; --danger:#ff5f73; --good:#6fe3b4;
   --sky-top:#0b1129; --sky-bottom:#1b2558; --city:#1e2650; --window:#ffb547;
-    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e;
+    --city-far:#1e2656; --city-near:#10153a; --shop-glass:#2a3a6e; --scrim:78%; --scrim-edge:48%;
     --road:#2a2d3a; --road-line:#f2d64b; --curb:#4a4f6a; --curb-front:#373b52; --pole:#5a6080; --lamp:#ffe7a3; --crack:#0e1018;
   --sheet:#101838e0; --glass:#ffffff12; --stripe:#ffffff07;
   color-scheme:dark;
@@ -126,7 +127,8 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 .sheet p{margin:0;color:var(--muted);font-size:15px}
 
 /* home: one card, with the street dimmed behind it so the text reads */
-#homeScreen,#setupScreen{background:color-mix(in srgb, var(--ink) 74%, transparent)}
+/* dense behind the menu, thin at the edges so the street stays visible */
+#homeScreen,#setupScreen{background:radial-gradient(ellipse 46% 58% at 50% 50%, color-mix(in srgb, var(--ink) var(--scrim), transparent) 0%, color-mix(in srgb, var(--ink) calc(var(--scrim) * .8), transparent) 55%, color-mix(in srgb, var(--ink) var(--scrim-edge), transparent) 100%)}
 .home{max-width:500px;gap:12px;padding:30px 30px 22px}
 .headline{margin:0;font:800 clamp(28px,3.6vw,42px)/1.08 var(--f-display);letter-spacing:-.025em;text-wrap:balance}
 .tagline{margin:0;color:var(--muted);font-size:15px}
@@ -369,3 +371,15 @@ body[data-state="home"] .pagehead .logo{opacity:0}
 .bestbadge b{font:700 15px var(--f-mono);color:var(--accent)}
 .title .steps{font:600 14px var(--f-display);color:var(--label);gap:10px 26px}
 .title .steps b{background:var(--accent-soft);color:var(--accent);width:24px;height:24px;font-size:12px}
+
+/* solid fills so the street never shows through buttons (matters most in light mode) */
+:root{--solid:color-mix(in srgb, var(--text) 7%, var(--ink))}
+.press{background:color-mix(in srgb, var(--accent) 14%, var(--ink))}
+.bestbadge{background:var(--solid)}
+.modes button{background:var(--solid)}
+.modes button[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 16%, var(--ink))}
+.tt button{background:var(--solid)}
+.tt button[aria-pressed="true"]{background:var(--accent)}
+/* steps sit over the street now, so give each one a solid pill */
+.title .steps{border-top:0;padding-top:4px}
+.title .steps li{background:var(--solid);padding:5px 14px 5px 5px;border-radius:999px;color:var(--text)}

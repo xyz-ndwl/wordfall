@@ -561,19 +561,52 @@ function drawStreet(t) {
   ctx.fillStyle = C.road_line;
   const ly = ground + CURB + (GROUND - CURB) / 2 - 2;
   for (let x = 12; x < W; x += 72) { roundRect(x, ly, 38, 4, 2); ctx.fill(); }
-  // streetlights: on at night (with a light cone), off in daytime; they flicker on level up
+  // streetlights: on at night (soft light beam, a pool of light on the sidewalk, a halo), off in daytime;
+  // they flicker on level up
   const glow = S && S.lampGlow ? 1 + S.lampGlow * (.5 + .5 * Math.sin(t * 45)) : 1;
+  const hy = ground - 112, beamH = ground + CURB + 34 - hy;
   for (const lx of lamps) {
-    const hx = lx + 18, hy = ground - 112;
+    const hx = lx + 18;
     if (dark) {
-      ctx.fillStyle = rgba(C.lamp, Math.min(.35, .1 * glow));
-      ctx.beginPath(); ctx.moveTo(hx - 5, hy + 3); ctx.lineTo(hx + 5, hy + 3); ctx.lineTo(hx + 64, ground + CURB + 26); ctx.lineTo(hx - 64, ground + CURB + 26); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = rgba(C.lamp, Math.min(.5, .16 * glow)); ctx.beginPath(); ctx.arc(hx, hy + 2, 14, 0, 7); ctx.fill();
+      const spr = lampBeam(beamH), sw = spr.width / dpr, sh = spr.height / dpr;
+      ctx.globalAlpha = Math.min(1, .85 * glow);
+      ctx.drawImage(spr, hx - sw / 2, hy - 6, sw, sh);
+      ctx.globalAlpha = 1;
+      // pool of light where the beam hits the sidewalk
+      ctx.save(); ctx.translate(hx, ground + CURB * .5); ctx.scale(1, .2);
+      const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, 96);
+      pg.addColorStop(0, rgba(C.lamp, Math.min(.6, .34 * glow))); pg.addColorStop(1, rgba(C.lamp, 0));
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 96, 0, 7); ctx.fill(); ctx.restore();
     }
     ctx.fillStyle = C.pole; ctx.fillRect(lx - 1.5, hy, 3, ground - hy);
     ctx.strokeStyle = C.pole; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, hy + 2); ctx.quadraticCurveTo(lx + 7, hy - 6, hx, hy); ctx.stroke();
     ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.ellipse(hx, hy + 2, 6, 3.5, 0, 0, 7); ctx.fill();
+    if (dark) { // soft halo around the bulb
+      const hg = ctx.createRadialGradient(hx, hy + 2, 0, hx, hy + 2, 30);
+      hg.addColorStop(0, rgba(C.lamp, Math.min(.7, .42 * glow))); hg.addColorStop(1, rgba(C.lamp, 0));
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy + 2, 30, 0, 7); ctx.fill();
+    }
   }
+}
+// The light beam is drawn once into an offscreen canvas (blurred edges, fading downward) and reused every frame.
+let beamCanvas = null, beamKey = "";
+function lampBeam(h) {
+  const key = `${C.lamp}|${Math.round(h)}|${dpr}`;
+  if (beamCanvas && beamKey === key) return beamCanvas;
+  const spread = 82, pad = 26, w = spread * 2 + pad * 2, hh = h + pad, cx = w / 2;
+  const c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(hh * dpr);
+  const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const cone = (half, alpha, blur) => {
+    const grad = g.createLinearGradient(0, 6, 0, h);
+    grad.addColorStop(0, rgba(C.lamp, alpha)); grad.addColorStop(.4, rgba(C.lamp, alpha * .45)); grad.addColorStop(1, rgba(C.lamp, 0));
+    g.filter = `blur(${blur}px)`; g.fillStyle = grad;
+    g.beginPath(); g.moveTo(cx - 5, 6); g.lineTo(cx + 5, 6); g.lineTo(cx + half, h); g.lineTo(cx - half, h); g.closePath(); g.fill();
+  };
+  cone(spread, .4, 12); // wide, very soft outer beam
+  cone(spread * .5, .42, 7); // brighter core
+  g.filter = "none";
+  beamCanvas = c; beamKey = key;
+  return c;
 }
 function drawCracks() {
   const y0 = H - GROUND + 2;
