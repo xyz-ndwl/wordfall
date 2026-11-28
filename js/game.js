@@ -77,7 +77,8 @@ function resize() {
   // streetlights along the sidewalk, trees in between (trees only show in daytime)
   const gap = Math.max(220, W / 5);
   lamps = []; for (let lx = gap * .5; lx < W; lx += gap) lamps.push(lx);
-  trees = lamps.map(lx => lx + gap / 2).filter(tx => tx < W - 20);
+  // trees between the lamps: each gets its own size, shape and sway timing so they don't look stamped
+  trees = lamps.map(lx => ({ x: lx + gap / 2, s: .85 + Math.random() * .35, kind: Math.random() < .5 ? 0 : 1, ph: Math.random() * 6 })).filter(tr => tr.x < W - 20);
 }
 window.addEventListener("resize", resize);
 
@@ -555,11 +556,6 @@ function drawStreet(t) {
   const dz = ctx.createLinearGradient(0, ground - 90, 0, ground);
   dz.addColorStop(0, rgba(C.danger, 0)); dz.addColorStop(1, rgba(C.danger, dark ? .14 : .1));
   ctx.fillStyle = dz; ctx.fillRect(0, ground - 90, W, 90);
-  for (const tx of trees) {
-    ctx.fillStyle = dark ? "#2a2238" : "#7a5a3c"; ctx.fillRect(tx - 3, ground - 44, 6, 44);
-    ctx.fillStyle = dark ? "#18303a" : "#5fae6b"; ctx.beginPath(); ctx.arc(tx, ground - 58, 22, 0, 7); ctx.fill();
-    ctx.fillStyle = dark ? "#142832" : "#4f9e5c"; ctx.beginPath(); ctx.arc(tx - 15, ground - 48, 14, 0, 7); ctx.arc(tx + 14, ground - 47, 13, 0, 7); ctx.fill();
-  }
   // sidewalk (top face + curb edge), then the road with dashed lane lines
   ctx.fillStyle = C.curb; ctx.fillRect(0, ground, W, CURB - 4);
   ctx.fillStyle = rgba(C.curb_front, .7); for (let x = 20; x < W; x += 46) ctx.fillRect(x, ground, 1.5, CURB - 4); // paving joints
@@ -568,6 +564,7 @@ function drawStreet(t) {
   ctx.fillStyle = C.road_line;
   const ly = ground + CURB + (GROUND - CURB) / 2 - 2;
   for (let x = 12; x < W; x += 72) { roundRect(x, ly, 38, 4, 2); ctx.fill(); }
+  for (const tr of trees) drawTree(tr, ground, t);
   // streetlights: on at night (soft light beam, a pool of light on the sidewalk, a halo), off in daytime;
   // they flicker on level up
   const glow = S && S.lampGlow ? 1 + S.lampGlow * (.5 + .5 * Math.sin(t * 45)) : 1;
@@ -593,6 +590,49 @@ function drawStreet(t) {
       hg.addColorStop(0, rgba(C.lamp, Math.min(.7, .42 * glow))); hg.addColorStop(1, rgba(C.lamp, 0));
       ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy + 2, 30, 0, 7); ctx.fill();
     }
+  }
+}
+// A street tree: planter box and shadow on the sidewalk, a tapered trunk with a small branch, and a canopy
+// in three shades (dark underneath, mid, light highlight on top) that sways gently. At night the top catches lamp light.
+const TREE_COLORS = {
+  day:   { trunk: "#7a5a3c", trunkDark: "#5f4530", leaf: ["#3f8a4f", "#5fae6b", "#8fd08f"], box: "#8d95a3", boxTop: "#a9b0bc" },
+  night: { trunk: "#2a2238", trunkDark: "#1d1828", leaf: ["#0d1f26", "#15303a", "#21464f"], box: "#2b3048", boxTop: "#3a405c" }
+};
+function drawTree(tr, ground, t) {
+  const c = dark ? TREE_COLORS.night : TREE_COLORS.day, s = tr.s, x = tr.x;
+  const sway = Math.sin(t * .8 + tr.ph) * 1.6 * s; // canopy drifts a couple of pixels
+  // shadow + planter box on the sidewalk
+  ctx.fillStyle = rgba("#000000", dark ? .3 : .14);
+  ctx.beginPath(); ctx.ellipse(x + 4, ground + 6, 26 * s, 4.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = c.box; roundRect(x - 15 * s, ground - 3, 30 * s, 9, 2); ctx.fill();
+  ctx.fillStyle = c.boxTop; ctx.fillRect(x - 15 * s, ground - 3, 30 * s, 2.5);
+  // trunk (tapered) with a small branch
+  const top = ground - 46 * s;
+  ctx.fillStyle = c.trunk;
+  ctx.beginPath(); ctx.moveTo(x - 3.5 * s, ground - 2); ctx.lineTo(x + 3.5 * s, ground - 2); ctx.lineTo(x + 2 * s + sway * .3, top); ctx.lineTo(x - 2 * s + sway * .3, top); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = c.trunk; ctx.lineWidth = 2.5 * s; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x + 1, ground - 26 * s); ctx.quadraticCurveTo(x + 8 * s, ground - 32 * s, x + 11 * s + sway * .5, ground - 40 * s); ctx.stroke();
+  ctx.fillStyle = c.trunkDark; ctx.fillRect(x - 3.5 * s, ground - 2 - 10 * s, 7 * s, 3); // planter rim shadow on the trunk
+  // canopy blobs: [dx, dy, r] relative to the canopy center
+  const cx = x + sway, cy = ground - (tr.kind ? 66 : 58) * s;
+  const blobs = tr.kind
+    ? [[0, 6, 15], [-11, -2, 13], [11, -1, 12], [0, -14, 14], [-6, -26, 11], [6, -24, 10]]   // taller, oval tree
+    : [[0, 2, 21], [-17, 9, 14], [16, 10, 13], [-8, -12, 14], [9, -10, 13]];                // round tree
+  const layer = (shade, dy, k) => {
+    ctx.fillStyle = shade; ctx.beginPath();
+    for (const [dx, by, r] of blobs) { ctx.moveTo(cx + dx * s + r * s * k, cy + (by + dy) * s); ctx.arc(cx + dx * s, cy + (by + dy) * s, r * s * k, 0, 7); }
+    ctx.fill();
+  };
+  layer(c.leaf[0], 3, 1);       // dark underside
+  layer(c.leaf[1], 0, .92);     // main canopy
+  // light highlight on the upper-left of each blob
+  ctx.fillStyle = c.leaf[2]; ctx.globalAlpha = dark ? .55 : .7; ctx.beginPath();
+  for (const [dx, by, r] of blobs) { const hx = cx + (dx - r * .3) * s, hy = cy + (by - r * .35) * s, hr = r * .45 * s; ctx.moveTo(hx + hr, hy); ctx.arc(hx, hy, hr, 0, 7); }
+  ctx.fill(); ctx.globalAlpha = 1;
+  if (dark) { // warm lamp light catching the top of the canopy
+    const g = ctx.createRadialGradient(cx, cy - 18 * s, 0, cx, cy - 18 * s, 34 * s);
+    g.addColorStop(0, rgba(C.lamp, .16)); g.addColorStop(1, rgba(C.lamp, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy - 18 * s, 34 * s, 0, 7); ctx.fill();
   }
 }
 // The light beam is drawn once into an offscreen canvas (blurred edges, fading downward) and reused every frame.
