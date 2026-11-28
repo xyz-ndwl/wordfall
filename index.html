@@ -153,27 +153,34 @@
     </div>
   </div>
 
-  <!-- Results -->
-  <div class="overlay" id="overScreen" hidden>
-    <div class="sheet over">
-      <h2 id="overTitle">Game over</h2>
-      <span class="newbest" id="newBest" hidden>New best score</span>
-      <span class="rank-note" id="rankNote" hidden></span>
-      <div class="results">
-        <div><small>Score</small><b id="rScore">0</b></div>
-        <div><small>WPM</small><b id="rWpm">0</b></div>
-        <div><small>Accuracy</small><b id="rAcc">0%</b></div>
-        <div><small>Level</small><b id="rLevel">1</b></div>
-        <div><small>Words</small><b id="rWords">0</b></div>
-        <div><small>Best combo</small><b id="rCombo">0</b></div>
+  <!-- Results: title + stat tiles on the left, chart + words to practice on the right (stacked on phones) -->
+  <div class="overlay title-ov" id="overScreen" hidden>
+    <div class="results-wrap">
+      <div class="res-main">
+        <span class="kicker">Results</span>
+        <h2 class="res-title" id="overTitle">Game over</h2>
+        <div class="res-badges">
+          <span class="newbest" id="newBest" hidden>New best score</span>
+          <span class="rank-note" id="rankNote" hidden></span>
+        </div>
+        <div class="results">
+          <div class="hi"><small>Score</small><b id="rScore">0</b></div>
+          <div><small>WPM</small><b id="rWpm">0</b></div>
+          <div><small>Accuracy</small><b id="rAcc">0%</b></div>
+          <div><small>Level</small><b id="rLevel">1</b></div>
+          <div><small>Words</small><b id="rWords">0</b></div>
+          <div><small>Best combo</small><b id="rCombo">0</b></div>
+        </div>
+        <span class="playing-as">Playing as <b id="playingAs"></b> &middot; <span id="playingMode"></span></span>
       </div>
-      <div class="chartbox"><small>WPM over time</small><canvas id="wpmChart"></canvas><span class="chart-empty" id="chartEmpty" hidden>Play a little longer to see your WPM chart.</span></div>
-      <div class="missbox" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
-      <span class="playing-as">Playing as <b id="playingAs"></b> &middot; <span id="playingMode"></span></span>
-      <button class="btn" id="againBtn" type="button">Play again</button>
-      <div class="row-btns">
-        <button class="ghost" id="menuBtn" type="button">Change settings</button>
-        <button class="ghost" id="homeBtn" type="button">Home</button>
+      <div class="res-side">
+        <div class="chartbox tile"><small>WPM over time</small><canvas id="wpmChart"></canvas><span class="chart-empty" id="chartEmpty" hidden>Type a few words to see your WPM chart.</span></div>
+        <div class="missbox tile" id="missBox" hidden><small>Words to practice</small><div class="chips" id="missChips"></div></div>
+      </div>
+      <div class="res-actions">
+        <button class="textbtn" id="menuBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Change settings</button>
+        <button class="press primary" id="againBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Play again</button>
+        <button class="textbtn" id="homeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Home</button>
       </div>
     </div>
   </div>

@@ -129,7 +129,7 @@ body[data-state="play"] .strip,body[data-state="count"] .strip,body[data-state="
 
 /* home: one card, with the street dimmed behind it so the text reads */
 /* dense behind the menu, thin at the edges so the street stays visible */
-#homeScreen,#setupScreen,#pauseScreen{background:radial-gradient(ellipse 46% 58% at 50% 50%, color-mix(in srgb, var(--ink) var(--scrim), transparent) 0%, color-mix(in srgb, var(--ink) calc(var(--scrim) * .8), transparent) 55%, color-mix(in srgb, var(--ink) var(--scrim-edge), transparent) 100%)}
+#homeScreen,#setupScreen,#pauseScreen,#overScreen{background:radial-gradient(ellipse 46% 58% at 50% 50%, color-mix(in srgb, var(--ink) var(--scrim), transparent) 0%, color-mix(in srgb, var(--ink) calc(var(--scrim) * .8), transparent) 55%, color-mix(in srgb, var(--ink) var(--scrim-edge), transparent) 100%)}
 .home{max-width:500px;gap:12px;padding:30px 30px 22px}
 .headline{margin:0;font:800 clamp(28px,3.6vw,42px)/1.08 var(--f-display);letter-spacing:-.025em;text-wrap:balance}
 .tagline{margin:0;color:var(--muted);font-size:15px}
@@ -488,3 +488,58 @@ body:not([data-state="play"]):not([data-state="pause"]):not([data-state="dying"]
 @media (hover:none) and (pointer:coarse){ .esc-hint{display:none} }
 /* the start hint never shows behind the pause screen */
 body[data-state="pause"] .typebar{opacity:0}
+
+/* ---------- Results: same language as the title / pause screens ---------- */
+.results-wrap{display:grid;grid-template-columns:1fr;gap:14px 32px;width:100%;max-width:900px;align-items:center}
+.res-main{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.res-title{margin:0;font:800 clamp(38px,5.5vw,60px)/1 var(--f-display);letter-spacing:-.03em}
+.res-badges{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:0}
+.res-badges .newbest,.res-badges .rank-note{margin:0;background:var(--solid);border-radius:999px;padding:4px 12px}
+.res-badges:has(> :not([hidden])){min-height:24px}
+#overScreen .results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;padding:0}
+#overScreen .results > div{background:var(--solid);border-radius:12px;padding:9px 12px;text-align:left}
+#overScreen .results > div.hi{background:color-mix(in srgb, var(--accent) 16%, var(--ink));box-shadow:inset 0 0 0 1.5px var(--accent)}
+#overScreen .results > div.hi b{color:var(--accent)}
+#overScreen .results b{font-size:21px}
+.res-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tile{background:var(--solid);border-radius:14px;padding:12px 14px;text-align:left}
+#overScreen #wpmChart{height:80px}
+.res-actions{display:flex;flex-direction:column;align-items:center;gap:10px}
+.res-actions .press{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0;min-width:260px}
+.res-actions .press svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.res-keys{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.res-keys .textbtn{padding:10px 16px 10px 13px}
+@media (max-width:520px){
+  #overScreen .results{grid-template-columns:repeat(3,1fr);gap:6px}
+  #overScreen .results > div{padding:7px 8px}
+  #overScreen .results b{font-size:17px}
+  #overScreen .results small{font-size:9px;letter-spacing:.08em}
+  .res-actions .press{min-width:0;width:100%}
+  #overScreen #wpmChart{height:60px}
+}
+
+/* Results: one vertical column everywhere */
+.results-wrap{grid-template-columns:1fr;max-width:560px;gap:10px}
+.res-main{gap:8px}
+.res-title{font-size:clamp(34px,5vw,52px)}
+#overScreen .results > div{padding:7px 12px}
+#overScreen .results b{font-size:19px}
+.tile{padding:9px 14px}
+#overScreen #wpmChart{height:58px}
+.res-side{gap:8px}
+/* wider screens: Play again and the two keys share one row to save height */
+@media (min-width:640px){ .res-actions{flex-direction:row;justify-content:center} .res-actions .press{min-width:220px} }
+
+/* Results actions: Play again centered, Change settings on its left, Home on its right */
+.res-actions{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:10px;width:100%}
+.res-actions #menuBtn{justify-self:end}
+.res-actions #homeBtn{justify-self:start}
+.res-actions .textbtn{padding:0 16px 0 13px}
+/* phones: Play again on top, the two keys side by side underneath */
+@media (max-width:639px){
+  .res-actions{grid-template-columns:1fr 1fr}
+  .res-actions #againBtn{grid-column:1 / -1;grid-row:1}
+  .res-actions #menuBtn,.res-actions #homeBtn{justify-self:stretch;justify-content:center;padding:11px 10px}
+}
+.textbtn{white-space:nowrap}
+@media (min-width:640px){ .results-wrap{max-width:620px} .res-actions .press{min-width:200px} }

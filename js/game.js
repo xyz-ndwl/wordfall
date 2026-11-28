@@ -354,6 +354,7 @@ function startDying(reason) {
 }
 function showResults() {
   state = "over"; show("overScreen"); Music.stop(); setPauseIcon();
+  S.words.length = 0; S.target = null; // clear leftover words so they don't clutter the results
   const isBest = S.score > getBest(S.mode);
   if (isBest) { store.set(bestKey(S.mode), S.score); showBest(); }
   $("overTitle").textContent = S.end || MODES[S.mode].title;
@@ -379,7 +380,7 @@ function drawChart() {
   const c = $("wpmChart"), g = c.getContext("2d");
   let pts = S.buckets.map(n => n * 2.4); // chars in 5s → words per minute
   if (S.time % 5 < 2 && pts.length > 1) pts = pts.slice(0, -1); // drop a too-short last slice
-  const enough = pts.length >= 2;
+  const enough = pts.length >= 2 && Math.max(...pts) > 0; // nothing typed -> show a message, not a flat line
   c.hidden = !enough; $("chartEmpty").hidden = enough;
   if (!enough) return;
   const w = c.clientWidth, h = c.clientHeight, r = Math.min(window.devicePixelRatio || 1, 2);
