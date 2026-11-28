@@ -543,3 +543,78 @@ body[data-state="pause"] .typebar{opacity:0}
 }
 .textbtn{white-space:nowrap}
 @media (min-width:640px){ .results-wrap{max-width:620px} .res-actions .press{min-width:200px} }
+
+/* ---------- best-runs strip: one solid bar ---------- */
+.strip{background:var(--solid);border-radius:16px;padding:8px 8px 8px 14px;min-height:0;gap:12px}
+.strip-head{display:flex;align-items:center;gap:8px;flex:none}
+.strip-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent-soft)}
+.strip-ic svg{width:17px;height:17px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.strip h2{font-size:15px}
+.top5 li{background:color-mix(in srgb, var(--text) 6%, var(--solid));padding:6px 12px 6px 6px}
+.top5 .empty-note{background:none;padding:6px 0}
+.strip .see-all{flex:none;height:36px;padding:0 10px 0 14px;gap:4px}
+.strip .see-all svg{width:15px;height:15px}
+.credit{text-align:center;font-size:12px}
+@media (max-width:640px){ .strip{padding:6px 6px 6px 8px;gap:8px} .strip-head h2{display:none} .strip .see-all{padding:0 8px 0 10px} }
+
+/* ---------- leaderboard: fixed frame, only the card list scrolls ---------- */
+#boardScreen{overflow:hidden}
+.board{max-height:100%;min-height:0;display:flex;flex-direction:column}
+.board-head,.board-status,.board #boardBack{flex:none}
+.board #boardBack{align-self:center;padding:10px 16px 10px 13px}
+.board-body{flex:1 1 auto;min-height:0}
+#boardList{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--text) 25%, transparent) transparent}
+#boardList::-webkit-scrollbar{width:6px}
+#boardList::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--text) 25%, transparent);border-radius:6px}
+#boardList::-webkit-scrollbar-track{background:transparent}
+@media (min-width:900px){
+  .board-body{grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .board-body .podium{align-self:end}
+  #boardList{max-height:100%}
+}
+@media (max-width:899px){
+  .board-body{display:flex;flex-direction:column}
+  .board-body .podium{flex:none}
+  #boardList{flex:1 1 auto}
+}
+/* phones: steps 1 and 2 side by side, 3 centered underneath */
+@media (max-width:640px){
+  .title .steps{display:grid;grid-template-columns:auto auto;justify-content:center;gap:6px;font-size:12.5px}
+  .title .steps li:nth-child(3){grid-column:1 / -1;justify-self:center}
+  .title .steps li{padding:4px 11px 4px 4px;white-space:nowrap}
+  .title .steps b{width:21px;height:21px;font-size:11px}
+}
+
+/* ---------- best-runs strip: avatar stack ---------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.strip{padding:8px 8px 8px 12px}
+.avstrip{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.av-stack{display:flex;flex:none}
+.av-stack .av{width:34px;height:34px;font-size:12px;box-shadow:0 0 0 3px var(--solid)}
+.av-stack .av + .av{margin-left:-10px}
+.av-stack .av.more{background:color-mix(in srgb, var(--text) 14%, var(--solid));color:var(--text)}
+.sb{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.sb small{font-size:11px;color:var(--muted)}
+.sb b{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb .sc{font:700 15px var(--f-mono);color:var(--accent)}
+.sb .sc2{font:700 15px var(--f-mono)}
+.sb .rk{font:600 12px var(--f-mono);color:var(--muted)}
+.sb-div{width:1px;height:28px;background:color-mix(in srgb, var(--line) 90%, transparent);flex:none}
+.avstrip .empty-note{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.see-all .sm-only{display:none}
+@media (max-width:640px){
+  .avstrip{gap:10px}
+  .av-stack .av.more,.sb-div,.sb.yb{display:none}
+  .av-stack .av{width:30px;height:30px;font-size:11px}
+  .sb small{font-size:10px}
+  .sb b,.sb .sc{font-size:13px}
+  .see-all .lg-only{display:none}
+  .see-all .sm-only{display:inline}
+}
+/* #1 sits in front, later avatars tuck behind it */
+.av-stack .av{position:relative}
+.av-stack .av:nth-child(1){z-index:4}
+.av-stack .av:nth-child(2){z-index:3}
+.av-stack .av:nth-child(3){z-index:2}
+.av-stack .av:nth-child(4){z-index:1}
+.av-stack .av + .av{margin-left:-8px}

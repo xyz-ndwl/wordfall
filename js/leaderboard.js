@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const boardList = $("boardList"), boardStatus = $("boardStatus");
 let view = "all", globalRows = null, globalState = "loading", fdb = null, lastPostedAt = null;
 let getPlayerName = () => "";
+const MAX_ROWS = 50; // how many scores the board keeps and shows (global top 50, your 50 best on this device)
 
 function loadRuns() {
   try { const r = JSON.parse(store.get("wordfall-runs") || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; }
@@ -18,7 +19,7 @@ function initFirebase() {
   try {
     firebase.initializeApp(cfg);
     fdb = firebase.firestore();
-    fdb.collection("scores").orderBy("score", "desc").limit(60).onSnapshot(snap => {
+    fdb.collection("scores").orderBy("score", "desc").limit(200).onSnapshot(snap => {
       // keep only each player's best score
       const seen = new Set(), rows = [];
       snap.forEach(doc => {
@@ -26,7 +27,7 @@ function initFirebase() {
         if (!key || seen.has(key)) return;
         seen.add(key); rows.push({ ...r, id: doc.id });
       });
-      globalRows = rows.slice(0, 10); globalState = "live"; renderBoard();
+      globalRows = rows.slice(0, MAX_ROWS); globalState = "live"; renderBoard();
     }, () => { globalState = "error"; renderBoard(); });
   } catch (e) { globalState = "error"; renderBoard(); }
 }
@@ -68,32 +69,48 @@ function card(r, i, isMe, label, withMode) {
   li.append(el("span", "rk", i + 1), avatar(r.name), who, el("b", "lsc", (r.score || 0).toLocaleString()));
   return li;
 }
-// Top 8 (podium + 5 cards) so the board always fits the game frame without scrolling.
+// Podium for 1-3, cards for the rest. Only the card list scrolls when there are many players.
 function fillBoard(rows, isMe, label, withMode) {
-  rows = rows.slice(0, matchMedia("(max-width:640px)").matches ? 6 : 8); // phones: podium + 3 cards
   podium(rows, isMe, label);
   rows.slice(3).forEach((r, k) => boardList.appendChild(card(r, k + 3, isMe, label, withMode)));
 }
 
-// Top-5 strip under the game: Classic scores, global when connected, otherwise this device.
+// Strip under the game: an avatar stack of the top players, the top player's score, and your best + rank.
+// Classic scores only; global when Firebase is connected, otherwise this device.
+const MEDALS = [["#ffd56b", "#2b1d00"], ["#cfd6e6", "#1b1300"], ["#e0995a", "#2b1300"]];
 function renderTop3() {
-  const ol = $("top3"); if (!ol) return;
-  ol.innerHTML = "";
+  const box = $("top3"); if (!box) return;
+  box.innerHTML = "";
   const live = globalState === "live";
   $("stripTitle").textContent = live ? "Top players" : "Your best runs";
-  const rows = (live ? globalRows : loadRuns().filter(r => (r.mode || "classic") === "classic")).slice(0, 5);
+  const rows = live ? (globalRows || []) : loadRuns().filter(r => (r.mode || "classic") === "classic");
   if (!rows.length) {
-    const li = document.createElement("li"); li.className = "empty-note";
-    li.textContent = live ? "No scores yet. Take the top spot." : "No games yet. Play a Classic run to get on the board.";
-    ol.appendChild(li); return;
+    box.appendChild(el("span", "empty-note", live ? "No scores yet. Take the top spot." : "No games yet. Play a Classic run to get on the board."));
+    return;
   }
-  rows.forEach((r, i) => {
-    const li = document.createElement("li");
-    const rk = document.createElement("span"); rk.className = "rk"; rk.textContent = i + 1;
-    const nm = document.createElement("span"); nm.textContent = r.name || "You";
-    const b = document.createElement("b"); b.textContent = (r.score || 0).toLocaleString();
-    li.append(rk, nm, b); ol.appendChild(li);
+  // overlapping avatars: top 3 in medal colors, then "+N"
+  const stack = el("div", "av-stack");
+  rows.slice(0, 3).forEach((r, i) => {
+    const a = avatar(r.name); a.style.background = MEDALS[i][0]; a.style.color = MEDALS[i][1]; a.title = `#${i + 1} ${r.name || "You"}`;
+    stack.appendChild(a);
   });
+  if (rows.length > 3) stack.appendChild(el("span", "av more", "+" + Math.min(99, rows.length - 3)));
+  box.appendChild(stack);
+  // top player
+  const top = el("div", "sb");
+  top.append(el("small", "", "Top player"));
+  const tl = el("b", ""); tl.append(document.createTextNode((rows[0].name || "You") + " "), el("span", "sc", (rows[0].score || 0).toLocaleString()));
+  top.appendChild(tl); box.appendChild(top);
+  // your best (by the name you play as) and its rank
+  const me = getPlayerName().toLowerCase();
+  const idx = me ? rows.findIndex(r => String(r.name || "").toLowerCase() === me) : -1;
+  if (idx >= 0) {
+    box.appendChild(el("span", "sb-div"));
+    const yb = el("div", "sb yb");
+    yb.append(el("small", "", "Your best"));
+    const yl = el("b", ""); yl.append(el("span", "sc2", (rows[idx].score || 0).toLocaleString()), el("span", "rk", " #" + (idx + 1)));
+    yb.appendChild(yl); box.appendChild(yb);
+  }
 }
 
 function renderBoard() {
@@ -110,7 +127,7 @@ function renderBoard() {
   } else {
     const runs = loadRuns();
     boardStatus.textContent = runs.length ? "Your best games on this device, every mode" : "Saved on this device";
-    if (!runs.length) { boardList.innerHTML = `<li class="empty">No games yet. Your 10 best runs will show up here.</li>`; return; }
+    if (!runs.length) { boardList.innerHTML = `<li class="empty">No games yet. Your best runs will show up here.</li>`; return; }
     const label = r => r.name || "You"; label.local = true;
     fillBoard(runs, r => r.at === lastPostedAt, label, true);
   }
@@ -122,7 +139,7 @@ function submitScore(st) {
   if (st.score <= 0) return;
   // this browser (every mode)
   const entry = { ...st, at: Date.now() };
-  const runs = loadRuns().concat(entry).sort((x, y) => y.score - x.score).slice(0, 10);
+  const runs = loadRuns().concat(entry).sort((x, y) => y.score - x.score).slice(0, MAX_ROWS);
   store.set("wordfall-runs", JSON.stringify(runs));
   lastPostedAt = entry.at;
   // everyone (Classic only, so scores are comparable)

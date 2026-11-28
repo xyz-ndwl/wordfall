@@ -131,7 +131,7 @@
           <li class="empty">Top scores will appear here. Finish a game to post yours.</li>
         </ol>
       </div>
-      <button class="ghost" id="boardBack" type="button">Back</button>
+      <button class="textbtn" id="boardBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
     </section>
   </div>
 
@@ -195,9 +195,9 @@
 
   <!-- Top 5 under the frame: global when Firebase is connected, otherwise this device -->
   <section class="strip" aria-labelledby="stripTitle">
-    <h2 id="stripTitle">Top players</h2>
-    <ol class="top5" id="top3"></ol>
-    <button class="linkbtn" id="seeBoard" type="button">See all &rarr;</button>
+    <h2 id="stripTitle" class="sr-only">Top players</h2>
+    <div class="avstrip" id="top3"></div>
+    <button class="textbtn see-all" id="seeBoard" type="button"><span class="lg-only">See all</span><span class="sm-only">All</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </section>
 
 </div>
