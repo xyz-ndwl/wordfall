@@ -113,9 +113,26 @@ function syncToggles() {
 $("soundBtn").addEventListener("click", () => { prefs.sfx = !prefs.sfx; store.set("wordfall-sfx", prefs.sfx ? "on" : "off"); syncToggles(); Sfx.tick(2); });
 $("musicBtn").addEventListener("click", () => {
   prefs.music = !prefs.music; store.set("wordfall-music", prefs.music ? "on" : "off"); syncToggles();
-  if (prefs.music && state === "play") Music.start(); else Music.stop();
+  if (!prefs.music) Music.stop();
+  else if (state === "play") Music.start();
+  else menuMusic();
 });
 syncToggles();
+
+// Softer music on the menus. Browsers block sound until the first click or key, so it starts then.
+const MENU_STATES = ["home", "setup", "board", "over"], MENU_VOL = .22;
+let audioUnlocked = false;
+function menuMusic() { if (audioUnlocked && MENU_STATES.includes(state)) Music.start(MENU_VOL); }
+function unlockAudio() { if (audioUnlocked) return; audioUnlocked = true; audio(); menuMusic(); }
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, true);
+
+// Click sound on every button, except the ones that already make their own sound.
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  if (b.closest("#langSeg, #diffSeg, #modeSeg") || b.id === "soundBtn" || b.id === "themeBtn") return;
+  Sfx.click();
+});
 
 // ---------- game state ----------
 let S = null, state = "home", last = 0;
@@ -257,6 +274,8 @@ document.addEventListener("keydown", e => {
     else if (state === "board") goHome();
     return;
   }
+  // soft key sound when typing on the menus (including the name box); in play, words make their own sounds
+  if (state !== "play" && (e.key.length === 1 || e.key === "Backspace") && !e.ctrlKey && !e.metaKey && !e.altKey) Sfx.key();
   if (inName) return;
   if (e.key === "Enter") {
     if (onBtn) return;
@@ -316,11 +335,11 @@ function setPauseIcon() {
   b.classList.toggle("paused", p); b.setAttribute("aria-label", p ? "Resume" : "Pause"); b.title = p ? "Resume" : "Pause";
 }
 function goHome() {
-  state = "home"; show("homeScreen"); Music.stop(); demo(); setPauseIcon(); updateTyped(); renderTop3();
+  state = "home"; show("homeScreen"); menuMusic(); demo(); setPauseIcon(); updateTyped(); renderTop3();
 }
-function goBoard() { state = "board"; show("boardScreen"); renderBoard(); }
+function goBoard() { state = "board"; show("boardScreen"); menuMusic(); renderBoard(); }
 function goSetup() {
-  state = "setup"; show("setupScreen"); Music.stop(); setPauseIcon(); updateTyped();
+  state = "setup"; show("setupScreen"); menuMusic(); setPauseIcon(); updateTyped();
   if (!S || S.words.length === 0) demo();
   if (!nameInput.value) setTimeout(() => nameInput.focus(), 30); // Enter starts the run, so Start needs no focus
 }
@@ -354,7 +373,7 @@ function startDying(reason) {
   Music.stop(); Sfx.over(); updateTyped(); setPauseIcon();
 }
 function showResults() {
-  state = "over"; show("overScreen"); Music.stop(); setPauseIcon();
+  state = "over"; show("overScreen"); menuMusic(); setPauseIcon();
   S.words.length = 0; S.target = null; // clear leftover words so they don't clutter the results
   const isBest = S.score > getBest(S.mode);
   if (isBest) { store.set(bestKey(S.mode), S.score); showBest(); }
@@ -797,6 +816,12 @@ function frame(now) { tick(now); requestAnimationFrame(frame); }
 
 // ---------- splash: shown until fonts are ready (at least ~1s, at most ~2s) ----------
 const splashStart = performance.now();
+// thump when the O lands (70% into its 1.1s drop)
+{
+  const drop = document.querySelector("#splash .ot"), anim = drop && drop.getAnimations && drop.getAnimations()[0];
+  if (drop && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    setTimeout(() => Sfx.land(), Math.max(0, 770 - (anim ? +anim.currentTime || 0 : 0)));
+}
 function hideSplash() {
   const sp = $("splash"); if (!sp || sp.classList.contains("out")) return;
   setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 450); }, Math.max(0, 1100 - (performance.now() - splashStart)));

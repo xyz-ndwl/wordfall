@@ -49,6 +49,16 @@ const Sfx = {
   special() { if (!this.ok()) return; const t = ac.currentTime; [880, 1175, 1568].forEach((f, i) => tone(sfxBus, f, t + i * .05, .14, "sine", .05)); },
   boom() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 110, t, .5, "sine", .25, 35); noise(sfxBus, t, .4, .2, 1200, "lowpass"); },
   boss() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 98, t, .35, "sawtooth", .05); tone(sfxBus, 92, t + .3, .5, "sawtooth", .05); },
+  click() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 880, t, .05, "triangle", .045); tone(sfxBus, 1320, t + .03, .06, "sine", .025); },
+  key() { if (!this.ok()) return; const t = ac.currentTime; tone(sfxBus, 700 + Math.random() * 250, t, .035, "triangle", .03); noise(sfxBus, t, .02, .03, 4000); },
+  // the O landing on the loading screen: a thump plus a small bounce. Before the first click the browser
+  // usually keeps audio locked; then this stays silent instead of playing late.
+  land() {
+    if (!prefs.sfx || !audio() || ac.state !== "running") return;
+    const t = ac.currentTime;
+    tone(sfxBus, 190, t, .24, "sine", .25, 55); noise(sfxBus, t, .09, .12, 1600, "lowpass"); tone(sfxBus, 560, t + .004, .07, "triangle", .05);
+    tone(sfxBus, 140, t + .22, .12, "sine", .1, 70); tone(sfxBus, 700, t + .22, .05, "triangle", .025);
+  },
   over() { if (!this.ok()) return; const t = ac.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(sfxBus, f, t + i * .14, .3, "triangle", .06)); }
 };
 
@@ -58,11 +68,13 @@ const Music = {
   levelFn: () => 1, // the game sets this so the tempo follows the current level
   chords: [[57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [55, 59, 62, 67]],
   arp: [0, 2, 1, 3, 2, 1, 3, 2],
-  start() {
-    if (!prefs.music || this.playing || !audio()) return;
-    this.playing = true;
+  // vol: .5 while playing, lower on the menus. Calling start() again while playing just fades to the new volume.
+  start(vol = .5) {
+    if (!prefs.music || !audio()) return;
     musicBus.gain.cancelScheduledValues(ac.currentTime);
-    musicBus.gain.setTargetAtTime(.5, ac.currentTime, .4);
+    musicBus.gain.setTargetAtTime(vol, ac.currentTime, .4);
+    if (this.playing) return;
+    this.playing = true;
     this.next = ac.currentTime + .06;
     this.timer = setInterval(() => this.schedule(), 25);
   },
