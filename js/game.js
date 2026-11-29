@@ -535,10 +535,156 @@ function drawSky(t, dt) {
       cloud(c.x, c.y, c.s);
     }
   }
-  drawStreet(t);
+  drawSkyLife(t, dt || 0);
+  drawStreet(t, dt || 0);
 }
+
+// ---------- background life: traffic on the road, birds by day, shooting stars and a plane at night ----------
+// All of it stays behind the buildings or down on the road, so it never covers the falling words.
+const CALM = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+const CAR_COLORS = ["#e63946", "#3a86ff", "#2ec4b6", "#f4f1ea", "#8b5cf6", "#ff8c42", "#5c677d"];
+const JEEP_COLORS = ["#d7dce5", "#f4f1ea", "#3a86ff", "#e63946"], JEEP_STRIPES = ["#e63946", "#3a86ff", "#ffd23f", "#2ec4b6"];
+let cars = [], carsW = 0, laneT = [.4, 1.6], flock = null, birdT = 3, shoot = null, shootT = 2.5, plane = null, planeT = 8, winT = 0;
+
+function spawnCar(lane, x) {
+  const r = Math.random(), kind = r < .25 ? "jeep" : r < .42 ? "taxi" : "car";
+  const dir = lane ? 1 : -1, len = kind === "jeep" ? 96 : 60, k = (lane ? 1 : .82) * Math.min(1, scale + .1);
+  const half = len * k / 2, entry = dir > 0 ? -half - 10 : W + half + 10;
+  // wait if the last car in this lane hasn't cleared the entry yet
+  if (x === undefined && cars.some(c => c.lane === lane && Math.abs(c.x - entry) < c.len * c.k / 2 + half + 40)) return false;
+  cars.push({ lane, dir, kind, k, len, x: x === undefined ? entry : x, v: (lane ? 105 : 78) + Math.random() * 20,
+    color: kind === "taxi" ? "#ffc93c" : kind === "jeep" ? pick(JEEP_COLORS) : pick(CAR_COLORS), stripe: pick(JEEP_STRIPES) });
+  return true;
+}
+function drawTraffic(dt, ground) {
+  if (carsW !== W) { // new size: start with a couple of cars already on the road
+    carsW = W; cars = [];
+    if (!CALM) { spawnCar(0, W * (.2 + Math.random() * .25)); spawnCar(1, W * (.55 + Math.random() * .25)); }
+  }
+  if (!CALM) for (let l = 0; l < 2; l++) { laneT[l] -= dt; if (laneT[l] <= 0) laneT[l] = spawnCar(l) ? 1.8 + Math.random() * 3.6 : .4; }
+  for (const c of cars) c.x += c.dir * c.v * dt;
+  // no overtaking: a faster car slows to the speed of the one ahead
+  for (const c of cars) for (const o of cars) {
+    if (o === c || o.lane !== c.lane) continue;
+    const need = (o.len * o.k + c.len * c.k) / 2 + 24, gap = (o.x - c.x) * c.dir;
+    if (gap > 0 && gap < need) { c.x = o.x - c.dir * need; c.v = Math.min(c.v, o.v); }
+  }
+  cars = cars.filter(c => c.dir > 0 ? c.x - c.len * c.k / 2 < W + 20 : c.x + c.len * c.k / 2 > -20);
+  const road = ground + CURB;
+  for (const c of cars) if (c.lane === 0) drawCar(c, road + 31);
+  for (const c of cars) if (c.lane === 1) drawCar(c, H - 7);
+}
+// Side view, drawn facing right with the wheels on y = 0, then flipped for cars going left.
+function drawCar(c, base) {
+  ctx.save(); ctx.translate(c.x, base); ctx.scale(c.dir * c.k, c.k);
+  const L = c.len / 2, body = dark ? mix(c.color, C.ink, .4) : c.color;
+  if (dark) { // headlight beam on the road ahead
+    const g = ctx.createLinearGradient(L, 0, L + 95, 0);
+    g.addColorStop(0, rgba(C.lamp, .32)); g.addColorStop(1, rgba(C.lamp, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(L - 2, -15); ctx.lineTo(L + 95, -27); ctx.lineTo(L + 95, 1); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = rgba("#000000", dark ? .35 : .2); ctx.beginPath(); ctx.ellipse(0, 0, L + 3, 3, 0, 0, 7); ctx.fill();
+  const glass = dark ? rgba(C.window, .28) : "#cfe6f5";
+  let w1, w2;
+  if (c.kind === "jeep") {
+    // jeepney: long body with color stripes, open window row under a flat roof, short hood in front
+    ctx.fillStyle = body; roundRect(-L, -23, 2 * L - 12, 16, 3); ctx.fill();
+    roundRect(L - 16, -18, 16, 11, 3); ctx.fill();
+    ctx.fillStyle = dark ? rgba(C.window, .3) : "#2a2f3d"; ctx.fillRect(-L + 3, -34, 2 * L - 22, 11);
+    ctx.fillStyle = body; for (let x = -L + 3; x < L - 20; x += 13) ctx.fillRect(x, -34, 2.5, 11);
+    ctx.fillStyle = glass; ctx.fillRect(L - 19, -34, 5, 11);
+    ctx.fillStyle = dark ? mix(c.stripe, C.ink, .35) : c.stripe; ctx.fillRect(-L - 2, -38, 2 * L - 14, 4); ctx.fillRect(-L, -16, 2 * L - 12, 2.5);
+    ctx.fillStyle = dark ? mix("#ffd23f", C.ink, .35) : "#ffd23f"; ctx.fillRect(-L, -12.5, 2 * L - 12, 1.5);
+    ctx.fillStyle = "#c9ced8"; ctx.fillRect(L - 9, -22, 2, 4); // hood ornament
+    w1 = -L + 13; w2 = L - 16;
+  } else {
+    ctx.fillStyle = body; roundRect(-L, -19, 2 * L, 12, 4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-L + 11, -18); ctx.lineTo(-L + 20, -30); ctx.lineTo(L - 22, -30); ctx.lineTo(L - 11, -18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = glass; ctx.beginPath();
+    ctx.moveTo(-L + 16, -19); ctx.lineTo(-L + 22, -27.5); ctx.lineTo(-2, -27.5); ctx.lineTo(-2, -19);
+    ctx.moveTo(1, -19); ctx.lineTo(1, -27.5); ctx.lineTo(L - 23, -27.5); ctx.lineTo(L - 15, -19); ctx.fill();
+    ctx.fillStyle = rgba("#ffffff", dark ? .1 : .3); ctx.fillRect(-L + 3, -16, 2 * L - 6, 1.5);
+    if (c.kind === "taxi") { ctx.fillStyle = dark ? "#ffe08a" : "#2b2b33"; roundRect(-7, -35, 14, 5, 1.5); ctx.fill(); }
+    w1 = -L + 14; w2 = L - 14;
+  }
+  for (const wx of [w1, w2]) {
+    ctx.fillStyle = "#1a1a22"; ctx.beginPath(); ctx.arc(wx, -6, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = "#9aa3b5"; ctx.beginPath(); ctx.arc(wx, -6, 2.4, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#fff3c4"; ctx.fillRect(L - 3, -17, 3, 4);
+  ctx.fillStyle = "#ff4d5e"; ctx.fillRect(-L, -17, 3, 4);
+  if (dark) {
+    for (const [x, col] of [[L, C.lamp], [-L, "#ff4d5e"]]) {
+      const g = ctx.createRadialGradient(x, -15, 0, x, -15, 12);
+      g.addColorStop(0, rgba(col, .55)); g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, -15, 12, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawSkyLife(t, dt) {
+  const skyH = (H - GROUND) * .32;
+  if (!dark) {
+    // a small flock of birds in a V, flapping, every 8 to 16 seconds
+    if (!flock) {
+      birdT -= dt;
+      if (birdT <= 0 && !CALM) {
+        const d = Math.random() < .5 ? 1 : -1, n = 3 + Math.floor(Math.random() * 3);
+        flock = { d, x: d > 0 ? -70 : W + 70, y: 40 + Math.random() * skyH, v: 42 + Math.random() * 22,
+          b: Array.from({ length: n }, (_, i) => ({ dx: -Math.ceil(i / 2) * 17, dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 9, ph: Math.random() * 6, s: .8 + Math.random() * .4 })) };
+      }
+    } else {
+      flock.x += flock.d * flock.v * dt;
+      ctx.strokeStyle = rgba(C.text, .5); ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      for (const b of flock.b) {
+        const x = flock.x + b.dx * flock.d, y = flock.y + b.dy + Math.sin(t * 2 + b.ph) * 2, f = (2 + Math.sin(t * 9 + b.ph) * 3.5) * b.s, s = 7 * b.s;
+        ctx.beginPath(); ctx.moveTo(x - s, y - f); ctx.quadraticCurveTo(x - s * .4, y - 2, x, y); ctx.quadraticCurveTo(x + s * .4, y - 2, x + s, y - f); ctx.stroke();
+      }
+      if (flock.d > 0 ? flock.x - 80 > W : flock.x + 80 < 0) { flock = null; birdT = 8 + Math.random() * 8; }
+    }
+    return;
+  }
+  // shooting star every 4 to 10 seconds
+  if (!shoot) {
+    shootT -= dt;
+    if (shootT <= 0 && !CALM) {
+      const d = Math.random() < .5 ? 1 : -1;
+      shoot = { x: W * (.15 + Math.random() * .7), y: 20 + Math.random() * skyH, d, life: 0, dur: .8 + Math.random() * .4 };
+    }
+  } else {
+    shoot.life += dt;
+    const p = shoot.life / shoot.dur, hx = shoot.x + shoot.d * p * 260, hy = shoot.y + p * 110, len = 70 * Math.sin(Math.min(1, p) * Math.PI);
+    const tx = hx - shoot.d * len * .92, ty = hy - len * .39;
+    const g = ctx.createLinearGradient(hx, hy, tx, ty);
+    g.addColorStop(0, rgba("#ffffff", .9 * (1 - p * .6))); g.addColorStop(1, rgba("#ffffff", 0));
+    ctx.strokeStyle = g; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    if (p >= 1) { shoot = null; shootT = 4 + Math.random() * 6; }
+  }
+  // a plane crossing high up with blinking lights, every 18 to 30 seconds
+  if (!plane) {
+    planeT -= dt;
+    if (planeT <= 0 && !CALM) { const d = Math.random() < .5 ? 1 : -1; plane = { d, x: d > 0 ? -20 : W + 20, y: 30 + Math.random() * skyH * .6 }; }
+  } else {
+    plane.x += plane.d * 34 * dt;
+    ctx.fillStyle = rgba("#ffffff", .7); ctx.beginPath(); ctx.arc(plane.x, plane.y, 1.4, 0, 7); ctx.fill();
+    if ((t % 1.1) < .18) {
+      const g = ctx.createRadialGradient(plane.x - plane.d * 6, plane.y, 0, plane.x - plane.d * 6, plane.y, 7);
+      g.addColorStop(0, rgba("#ff4d5e", .95)); g.addColorStop(1, rgba("#ff4d5e", 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(plane.x - plane.d * 6, plane.y, 7, 0, 7); ctx.fill();
+    }
+    if (plane.d > 0 ? plane.x - 20 > W : plane.x + 20 < 0) { plane = null; planeT = 18 + Math.random() * 12; }
+  }
+  // now and then someone turns a light on or off in the tall buildings
+  winT -= dt;
+  if (winT <= 0 && far.length && !CALM) {
+    const b = pick(far), i = Math.floor(Math.random() * b.lit.length);
+    b.lit[i] = !b.lit[i] ? Math.random() < .7 : false;
+    winT = .25 + Math.random() * .6;
+  }
+}
+
 // Buildings, sidewalk, road and streetlights. Words "land" on the sidewalk line (H - GROUND).
-function drawStreet(t) {
+function drawStreet(t, dt) {
   const ground = H - GROUND;
   // back layer: tall buildings with small windows
   for (const b of far) {
@@ -583,6 +729,7 @@ function drawStreet(t) {
   ctx.fillStyle = C.road_line;
   const ly = ground + CURB + (GROUND - CURB) / 2 - 2;
   for (let x = 12; x < W; x += 72) { roundRect(x, ly, 38, 4, 2); ctx.fill(); }
+  drawTraffic(dt, ground);
   for (const tr of trees) drawTree(tr, ground, t);
   // streetlights: on at night (soft light beam, a pool of light on the sidewalk, a halo), off in daytime;
   // they flicker on level up
