@@ -1,0 +1,60 @@
+# On every push to main: publish the game to GitHub Pages
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect game files
+        run: |
+          mkdir site
+          cp -r index.html style.css js site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Keep only the latest deployment record
+  cleanup:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      API: repos/${{ github.repository }}/deployments
+    steps:
+      - name: Delete old deployment records
+        run: |
+          ids=$(gh api --paginate "$API?environment=github-pages&per_page=100" --jq '.[].id' | sort -rn | tail -n +2)
+          for id in $ids; do
+            state=$(gh api "$API/$id/statuses" --jq '.[0].state // "none"')
+            if [ "$state" != "inactive" ]; then
+              gh api -X POST "$API/$id/statuses" -f state=inactive --silent
+            fi
+            gh api -X DELETE "$API/$id" --silent && echo "Deleted $id ($state)"
+          done

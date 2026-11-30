@@ -4,7 +4,7 @@
 
 **A typing game: type the words before they land. English or Tagalog.**
 
-[Features](#features) · [How to play](#how-to-play) · [Screenshots](#screenshots) · [Getting started](#getting-started)
+[**Play now**](https://xyz-ndwl.github.io/wordfall/) · [Features](#features) · [How to play](#how-to-play) · [Screenshots](#screenshots) · [Getting started](#getting-started)
 
 ![HTML](https://img.shields.io/badge/HTML-10162e?style=flat-square&logo=html5&logoColor=f5b82e)
 ![CSS](https://img.shields.io/badge/CSS-10162e?style=flat-square&logo=css&logoColor=f5b82e)
@@ -90,6 +90,8 @@ Screenshots were taken with sample scores.
 - **localStorage** for settings and your best runs
 
 ## Getting started
+
+Play it online at [xyz-ndwl.github.io/wordfall](https://xyz-ndwl.github.io/wordfall/), or run it on your computer:
 
 ```bash
 git clone https://github.com/xyz-ndwl/wordfall.git
